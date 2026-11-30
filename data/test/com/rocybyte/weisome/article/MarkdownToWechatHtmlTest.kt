@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 class MarkdownToWechatHtmlTest {
     @Test
-    /** Verifies only Chocolate gets a document-wide grid, while code keeps its own opaque frame and exact spacing. */
+    /** Verifies Chocolate's grid surrounds code with an opaque frame and exact spacing. */
     fun `chocolate grid surrounds content without entering code frames`() {
         val markdown = "Before\n\n```text\n  alpha\n\tbeta\n```\n\nAfter"
         CodeThemeId.entries.forEach { codeTheme ->
@@ -76,14 +76,18 @@ class MarkdownToWechatHtmlTest {
     }
 
     @Test
-    /** Verifies the SMART_BLUE theme renders the centered heading and body typography end to end. */
+    /** Verifies SmartBlue wraps the watermark, centered h1 and prose in its document grid. */
     fun `renders smart blue theme through the public entry point`() {
-        assertEquals(
-            "<h1 style=\"font-family: 'Microsoft YaHei', sans-serif; font-size: 22px; font-weight: 700; line-height: 1.5; color: #135ce0; " +
-                "padding: 0; margin: 35px 0 26px; text-align: center;\">Title</h1>\n" +
-                "<p style=\"font-family: 'Microsoft YaHei', sans-serif; font-size: 15px; line-height: 2; margin: 0; color: #595959; word-break: break-word;\">Body</p>",
-            MarkdownToWechatHtml.render("# Title\n\nBody", MarkdownThemeId.SMART_BLUE, CodeThemeId.GITHUB_LIGHT),
-        )
+        val html = MarkdownToWechatHtml.render("# Title\n\nBody", MarkdownThemeId.SMART_BLUE, CodeThemeId.GITHUB_LIGHT)
+        val stops = "rgba(60, 10, 30, 0.04) 3%, rgba(0, 0, 0, 0) 3%"
+        assertTrue(html.startsWith(
+            "<section style=\"overflow: hidden; background-image: linear-gradient(90deg, $stops), " +
+                "linear-gradient(360deg, $stops); background-size: 20px 20px; background-position: center center;\">",
+        ))
+        assertTrue(html.contains("text-align: center;\"><img src=\"data:image/png;base64,$SmartBlueHeadingLogoPngBase64\""))
+        assertTrue(html.contains(">Title</h1>"))
+        assertTrue(html.endsWith("word-break: break-word;\">Body</p></section>"))
+        assertEquals("", MarkdownToWechatHtml.render("", MarkdownThemeId.SMART_BLUE, CodeThemeId.GITHUB_LIGHT))
     }
 
     @Test

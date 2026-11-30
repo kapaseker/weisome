@@ -4,6 +4,7 @@ product:
 
 dependencies:
   - ../contracts
+  - $kotlin.serialization.json
   - $compose.foundation: exported
   - org.jetbrains.compose.material:material-ripple:1.12.0
   - $compose.components.resources
@@ -29,4 +30,8 @@ settings:
       exposedAccessors: true
       packageName: com.rocybyte.weisome.generated.resources
   kotlin:
-    serialization: json
+    serialization: enabled
+  jvm:
+    test:
+      # Compose desktop tests load Skiko's native library.
+      freeJvmArgs: [--enable-native-access=ALL-UNNAMED]

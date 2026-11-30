@@ -6,6 +6,7 @@ import com.rocybyte.weisome.article.MarkdownBlock
 import com.rocybyte.weisome.article.MarkdownInline
 import com.rocybyte.weisome.article.RimExportStyles
 import com.rocybyte.weisome.article.SmartBlueExportStyles
+import com.rocybyte.weisome.article.SmartBlueHeadingLogoPngBase64
 import com.rocybyte.weisome.article.TyporaPaperExportStyles
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,7 +60,9 @@ class HeadingTest {
     fun `renders smart blue headings with centered h1 and bordered h2`() {
         assertEquals(
             "<h1 style=\"font-family: 'Microsoft YaHei', sans-serif; font-size: 22px; font-weight: 700; line-height: 1.5; color: #135ce0; " +
-                "padding: 0; margin: 35px 0 26px; text-align: center;\">Hello</h1>",
+                "padding: 0; margin: 35px 0 26px; text-align: center;\">" +
+                "<img src=\"data:image/png;base64,$SmartBlueHeadingLogoPngBase64\" alt=\"\" " +
+                "style=\"display: block; width: 32px; height: 32px; margin: 0 auto 8px; opacity: 0.36;\">Hello</h1>",
             renderHeading(MarkdownBlock.Heading(1, listOf(MarkdownInline.Text("Hello"))), SmartBlueExportStyles),
         )
         assertEquals(

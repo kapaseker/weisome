@@ -12,4 +12,8 @@ dependencies:
 settings:
   compose:
     enabled: true
+  jvm:
+    test:
+      # The bundled SQLite driver loads a native library in the test JVM.
+      freeJvmArgs: [--enable-native-access=ALL-UNNAMED]
 

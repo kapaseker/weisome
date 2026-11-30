@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlin.coroutines.resume
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -54,7 +55,7 @@ class HighlightsTest {
                 onStart = { throw IllegalStateException() },
                 onError = {
                     error = it
-                    continuation.resume(Unit) {}
+                    continuation.resume(Unit)
                 },
             )
         }
@@ -77,7 +78,7 @@ class HighlightsTest {
                 onStart = {
                     invokeHighlightsRequest(default) {
                         results.add(it)
-                        continuation.resume(Unit) {}
+                        continuation.resume(Unit)
                     }
                 },
             )
@@ -94,7 +95,7 @@ class HighlightsTest {
 
         val result = suspendCancellableCoroutine { continuation ->
             invokeHighlightsRequest(default) {
-                continuation.resume(it) {}
+                continuation.resume(it)
             }
         }
 
@@ -111,7 +112,7 @@ class HighlightsTest {
         val time1 = measureTime {
             result1 = suspendCancellableCoroutine { continuation ->
                 invokeHighlightsRequest(default) {
-                    continuation.resume(it) {}
+                    continuation.resume(it)
                 }
             }
         }
@@ -124,7 +125,7 @@ class HighlightsTest {
         val time2 = measureTime {
             result2 = suspendCancellableCoroutine { continuation ->
                 invokeHighlightsRequest(default) {
-                    continuation.resume(it) {}
+                    continuation.resume(it)
                 }
             }
         }
@@ -161,8 +162,8 @@ class HighlightsCancellationTest {
                 invokeHighlightsRequest(
                     default,
                     onStart = {},
-                    onCancel = { cancelled = true; c.resume(Unit) {} },
-                    onSuccess = { succeeded = false; c.resume(Unit) {} },
+                    onCancel = { cancelled = true; c.resume(Unit) },
+                    onSuccess = { succeeded = false; c.resume(Unit) },
                 )
             }
         }
@@ -172,8 +173,8 @@ class HighlightsCancellationTest {
                 invokeHighlightsRequest(
                     default,
                     onStart = {},
-                    onCancel = { c.resume(Unit) {} },
-                    onSuccess = { succeeded = true; c.resume(Unit) {} },
+                    onCancel = { c.resume(Unit) },
+                    onSuccess = { succeeded = true; c.resume(Unit) },
                 )
             }
         }

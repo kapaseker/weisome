@@ -65,6 +65,17 @@ private fun PlainHeading(
     Column(
         Modifier.padding(top = if (atDocumentStart) 0.dp else spec.top.dp, bottom = spec.bottom.dp),
     ) {
+        if (level == 1) {
+            styles.h1Watermark?.let { watermark ->
+                Image(
+                    bitmap = watermark,
+                    contentDescription = null,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).size(32.dp),
+                    alpha = 0.36f,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+        }
         Row(verticalAlignment = Alignment.Top) {
             // Yu renders an animal emoji before each heading, inside the 50px icon gutter.
             if (spec.prefixEmoji.isNotEmpty()) {

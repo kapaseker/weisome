@@ -25,13 +25,14 @@ object MarkdownToWechatHtml {
                 )
             }
             .joinToString("\n")
-        return if (theme == MarkdownThemeId.CHOCOLATE && content.isNotEmpty()) {
-            "<section style=\"overflow: hidden; " +
-                "background-image: linear-gradient(90deg, rgba(72, 42, 10, 0.05) 5%, rgba(72, 42, 10, 0) 5%), " +
-                "linear-gradient(360deg, rgba(72, 42, 10, 0.05) 5%, rgba(72, 42, 10, 0) 5%); " +
-                "background-size: 20px 20px; background-position: center center;\">$content</section>"
-        } else {
-            content
+        if (content.isEmpty()) return content
+        val gridStops = when (theme) {
+            MarkdownThemeId.CHOCOLATE -> "rgba(72, 42, 10, 0.05) 5%, rgba(72, 42, 10, 0) 5%"
+            MarkdownThemeId.SMART_BLUE -> "rgba(60, 10, 30, 0.04) 3%, rgba(0, 0, 0, 0) 3%"
+            else -> return content
         }
+        return "<section style=\"overflow: hidden; " +
+            "background-image: linear-gradient(90deg, $gridStops), linear-gradient(360deg, $gridStops); " +
+            "background-size: 20px 20px; background-position: center center;\">$content</section>"
     }
 }

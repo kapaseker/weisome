@@ -37,17 +37,21 @@ internal fun WechatArticlePreview(
         LocalMarkdownPreviewStyles provides previewStylesFor(markdownTheme),
         LocalCodeTheme provides CodeThemes.forId(codeTheme),
     ) {
-        Column(if (markdownTheme == MarkdownThemeId.CHOCOLATE) modifier.chocolateGrid() else modifier) {
+        val articleModifier = when (markdownTheme) {
+            MarkdownThemeId.CHOCOLATE -> modifier.articleGrid(Color(72, 42, 10).copy(alpha = 0.05f), 0.05f)
+            MarkdownThemeId.SMART_BLUE -> modifier.articleGrid(Color(60, 10, 30).copy(alpha = 0.04f), 0.03f)
+            else -> modifier
+        }
+        Column(articleModifier) {
             RenderBlocks(document.blocks, onBlockPositioned = onBlockPositioned)
         }
     }
 }
 
-/** Paints Chocolate's centered 20dp tiles behind the content; opaque code blocks cover the grid. */
-private fun Modifier.chocolateGrid(): Modifier = drawBehind {
+/** Paints centered 20dp tiles behind the content using the theme's grid color and line fraction. */
+private fun Modifier.articleGrid(color: Color, lineFraction: Float): Modifier = drawBehind {
     val step = 20.dp.toPx()
-    val lineWidth = step * 0.05f
-    val color = Color(72, 42, 10).copy(alpha = 0.05f)
+    val lineWidth = step * lineFraction
     // CSS centers a tile, then repeats it in both directions; 360deg puts the horizontal line at its bottom.
     var x = ((size.width - step) / 2f % step + step) % step - step
     while (x < size.width) {

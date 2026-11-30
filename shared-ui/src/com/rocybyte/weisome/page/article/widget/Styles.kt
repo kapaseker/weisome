@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -12,6 +13,7 @@ import com.rocybyte.weisome.article.ChocolateThemeIconPngBase64
 import com.rocybyte.weisome.article.CodeTheme
 import com.rocybyte.weisome.article.MarkdownThemeId
 import com.rocybyte.weisome.article.MarkdownInline
+import com.rocybyte.weisome.article.SmartBlueHeadingLogoPngBase64
 import java.util.Base64
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Image
@@ -138,6 +140,8 @@ internal data class MarkdownPreviewStyles(
     /** Optional decorative bitmap rendered before h1/h2 text (chocolate's piece icon). */
     val h1Icon: ImageBitmap? = null,
     val h2Icon: ImageBitmap? = null,
+    /** Watermark centered above the level-one heading. */
+    val h1Watermark: ImageBitmap? = null,
     val quoteBorderWidth: Dp = 4.dp,
     val quoteCornerRadius: Dp = 0.dp,
     val quoteShadowElevation: Dp = 0.dp,
@@ -172,6 +176,18 @@ internal data class MarkdownPreviewStyles(
     val imageShadowElevation: Dp = 0.dp,
     val tableCornerRadius: Dp = 0.dp,
     val tableShadowElevation: Dp = 0.dp,
+    /** Surface painted beneath the header and body rows. */
+    val tableBackground: Color = Color.Transparent,
+    /** Width of the dividers between table cells, using [tableBorderColor]. */
+    val tableCellDividerWidth: Dp = 0.dp,
+    val tableTopMargin: Dp = 0.dp,
+    val tableBottomMargin: Dp = 0.dp,
+    /** Sizes columns to content and makes horizontal overflow scrollable. */
+    val tableAutoSize: Boolean = false,
+    /** Centers a content-sized table when it fits the preview. */
+    val tableCentered: Boolean = false,
+    /** Minimum width of a body cell's content, before horizontal padding. */
+    val tableBodyContentMinWidth: Dp = 0.dp,
     /** Renders h1–h4 headings with [androidx.compose.ui.text.font.FontFamily.Serif] (claudette's serif headings). */
     val headingFontSerif: Boolean = false,
     /** Renders blockquote text with a serif font family (claudette's serif quote). */
@@ -192,6 +208,8 @@ internal data class MarkdownPreviewStyles(
     val ruleCenterGlyph: String? = null,
     /** Renders table header text uppercased (claudette's uppercase column headers). */
     val tableHeaderUppercase: Boolean = false,
+    /** Default header alignment when the Markdown does not specify one. */
+    val tableHeaderTextAlign: TextAlign? = null,
     /** Header-cell font size; null reuses [tableFontSize] (claudette's 12px headers over 15px cells). */
     val tableHeaderFontSize: androidx.compose.ui.unit.TextUnit? = null,
     /** Renders the code block's language as a corner pill label when the block declares one. */
@@ -297,9 +315,14 @@ internal val HydrogenPreviewStyles = MarkdownPreviewStyles(
     strikethroughColor = Color(0x99000000),
     tableBorderColor = Color(0xFFC6C6C6),
     tableBorderWidth = 2.dp,
+    tableBottomMargin = 10.dp,
+    tableAutoSize = true,
+    tableCentered = true,
+    tableBodyContentMinWidth = 120.dp,
     tableHeaderBackground = Color(0xFFF6F6F6),
     tableHeaderColor = Color.Black,
-    tableHeaderFontWeight = FontWeight.Normal,
+    tableHeaderFontWeight = FontWeight.Bold,
+    tableHeaderTextAlign = TextAlign.Left,
     tableStripeBackground = Color(0xFFFCFCFC),
     tableCellPaddingHorizontal = 7,
     tableCellPaddingVertical = 12,
@@ -412,8 +435,8 @@ internal val GitHubPreviewStyles = MarkdownPreviewStyles(
 
 /**
  * smart-blue preview styles; values mirror docs/theme/smart-blue/smart-blue.css.
- * The h1 juejin-logo watermark is absent from the reference stylesheet, and the `.markdown-body`
- * grid background and `kbd` rule are intentionally not rendered. Paragraph spacing approximates
+ * The h1 watermark and document grid mirror the upstream stylesheet. The `kbd` rule is unused.
+ * Paragraph spacing approximates
  * `p + p { margin-top: 16px }` with a top margin (the model has no sibling selector), and quote
  * paragraphs keep the stylesheet's tight 2px inset because `blockquote p` defines no margin.
  */
@@ -431,6 +454,8 @@ internal val SmartBluePreviewStyles = MarkdownPreviewStyles(
     h1HasPrefix = false,
     h1Centered = true,
     headingBorderColor = Color(0xFF135CE0),
+    h1Watermark = Bitmap.makeFromImage(Image.makeFromEncoded(Base64.getDecoder().decode(SmartBlueHeadingLogoPngBase64)))
+        .asComposeImageBitmap(),
     // Unused: no smart-blue heading renders a bottom border.
     headingBottomBorderColor = Color(0xFFDFE2E5),
     bodyFontSize = 15.sp,
@@ -466,8 +491,13 @@ internal val SmartBluePreviewStyles = MarkdownPreviewStyles(
     strikethroughColor = Color(0xFF595959),
     tableBorderColor = Color(0xFFDFE2E5),
     tableBorderWidth = 1.dp,
+    tableCellDividerWidth = 1.dp,
+    tableTopMargin = 16.dp,
+    tableBottomMargin = 16.dp,
+    tableAutoSize = true,
     tableHeaderBackground = Color.Transparent,
     tableHeaderColor = Color(0xFF595959),
+    tableHeaderTextAlign = TextAlign.Center,
     tableHeaderFontWeight = FontWeight.Bold,
     tableStripeBackground = Color(0xFFF6F8FA),
     tableCellPaddingHorizontal = 15,
@@ -481,21 +511,22 @@ internal val SmartBluePreviewStyles = MarkdownPreviewStyles(
     ruleHeight = 1.dp,
     // The stylesheet sets only the top border; 8px is its .5em browser default at the 15px body size.
     ruleVerticalMargin = 8,
-    // 70 = the stylesheet's 2em ul margin-left plus the browser's 40px padding-left; ordered lists
-    // share it because the model carries a single list indent.
-    listPaddingStart = 70,
+    listPaddingStart = 30,
     listTopMargin = 15,
     listBottomMargin = 15,
     listItemTopMargin = 0,
     orderedItemExtraPaddingStart = 0,
-    nestedListPaddingStart = 70,
+    nestedListPaddingStart = 30,
     nestedListTopMargin = 15,
     headingSpecs = listOf(
         // The stylesheet's symmetric 80px (50 margin + 30 padding) becomes hydrogen's asymmetric h1
         // rhythm, which renders 35px above and 27px below. The 10px here plus the paragraph's 16px
         // top margin render 26px, the same gap the export writes as the heading's own bottom margin.
         HeadingSpec(22f, FontWeight.Bold, 35, 10, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
-        HeadingSpec(20f, FontWeight.Bold, 30, 30, borderLeft = true, borderWidth = 4.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
+        HeadingSpec(
+            20f, FontWeight.Bold, 30, 30, borderLeft = true, borderWidth = 4.dp,
+            borderBottom = false, muted = false, lineHeightMultiplier = 1.5f, leftBorderBottomPadding = 0,
+        ),
         HeadingSpec(16f, FontWeight.Bold, 30, 30, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
         // h4 to h6 keep the shared rule and fall back to the browser's 1em/0.83em/0.67em at 15px.
         HeadingSpec(15f, FontWeight.Bold, 30, 30, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
@@ -552,6 +583,8 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     strikethroughColor = Color(0xFF1A1A2E),
     tableBorderColor = Color(0xFFE8E0CF),
     tableBorderWidth = 1.dp,
+    tableBackground = Color(0xFFFFFDF8),
+    tableCellDividerWidth = 1.dp,
     tableHeaderBackground = Color(0x1A2B7FD8),
     tableHeaderColor = Color(0xFF17172A),
     tableHeaderFontWeight = FontWeight.ExtraBold,
@@ -663,6 +696,8 @@ internal val RimPreviewStyles = MarkdownPreviewStyles(
     tableHeaderBackground = Color.Transparent,
     tableHeaderColor = Color(0xFF13202C),
     tableHeaderFontWeight = FontWeight.Bold,
+    // Rim leaves its header alignment to HTML's default for th.
+    tableHeaderTextAlign = TextAlign.Center,
     tableStripeBackground = Color.Transparent,
     tableCellPaddingHorizontal = 0,
     tableCellPaddingVertical = 6,
@@ -762,6 +797,7 @@ internal val ChocolatePreviewStyles = MarkdownPreviewStyles(
     tableHeaderBackground = Color(0xFFF6F6F6),
     tableHeaderColor = Color.Black,
     tableHeaderFontWeight = FontWeight.Bold,
+    tableHeaderTextAlign = TextAlign.Center,
     // The stylesheet stripes no body rows.
     tableStripeBackground = Color.Transparent,
     tableCellPaddingHorizontal = 7,

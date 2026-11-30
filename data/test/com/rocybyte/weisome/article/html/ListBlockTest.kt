@@ -4,6 +4,7 @@ import com.rocybyte.weisome.article.HydrogenExportStyles
 import com.rocybyte.weisome.article.ListItem
 import com.rocybyte.weisome.article.MarkdownBlock
 import com.rocybyte.weisome.article.MarkdownInline
+import com.rocybyte.weisome.article.SmartBlueExportStyles
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -68,6 +69,29 @@ class ListBlockTest {
 
         assertTrue(html.contains("Parent<ul style=\"padding-left: 28px; margin: 3px 0 0;\">"))
         assertTrue(html.contains("<li style=\"font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87);\">Child</li></ul></li>"))
+    }
+
+    @Test
+    /** Verifies both SmartBlue list types use 30px left padding at the root and when nested. */
+    fun `uses thirty px per smart blue list level`() {
+        listOf(false, true).forEach { ordered ->
+            val block = MarkdownBlock.ListBlock(
+                ordered = ordered,
+                items = listOf(
+                    ListItem(
+                        content = listOf(MarkdownInline.Text("Parent")),
+                        child = listBlock(ordered = !ordered, "Child"),
+                    ),
+                ),
+            )
+            val html = renderListBlock(block, SmartBlueExportStyles)
+            val listStyles = "style=\"padding-left: 30px; margin: 15px 0;\""
+            val rootTag = if (ordered) "ol" else "ul"
+            val childTag = if (ordered) "ul" else "ol"
+
+            assertTrue(html.startsWith("<$rootTag $listStyles>"))
+            assertTrue(html.contains("Parent<$childTag $listStyles>"))
+        }
     }
 
     /** Builds a list block containing plain-text items for renderer tests. */

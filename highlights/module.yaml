@@ -4,11 +4,11 @@ product:
 
 dependencies:
   - org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0
-  - org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0
+  - $kotlin.serialization.json
 
 test-dependencies:
   - org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0
 
 settings:
   kotlin:
-    serialization: json
+    serialization: enabled

@@ -130,13 +130,14 @@ object MarkdownDocumentParser {
                             flushParagraph()
                             val tableStart = index
                             val header = splitTableRow(line).map(::inline)
+                            val alignments = tableColumnAlignments(lines[index + 1], header.size)
                             index += 2
                             val rows = mutableListOf<List<List<MarkdownInline>>>()
                             while (index < lines.size && lines[index].contains('|') && lines[index].isNotBlank()) {
                                 rows += splitTableRow(lines[index]).map(::inline)
                                 index++
                             }
-                            blocks += MarkdownBlock.Table(header, rows)
+                            blocks += MarkdownBlock.Table(header, rows, alignments)
                             ranges += offsetRange(tableStart, index - 1)
                             continue
                         }
@@ -228,6 +229,21 @@ object MarkdownDocumentParser {
 
     /** Counts the leading spaces of a line. */
     private fun leadingSpaces(line: String): Int = line.indexOfFirst { it != ' ' }.let { if (it < 0) line.length else it }
+
+    /** Reads explicit column alignments while leaving unmarked columns to the active theme. */
+    private fun tableColumnAlignments(separator: String, columns: Int): List<TableColumnAlignment?> {
+        val alignments = splitTableRow(separator).take(columns).map { delimiter ->
+            val left = delimiter.startsWith(':')
+            val right = delimiter.endsWith(':')
+            when {
+                left && right -> TableColumnAlignment.CENTER
+                left -> TableColumnAlignment.LEFT
+                right -> TableColumnAlignment.RIGHT
+                else -> null
+            }
+        }
+        return alignments.takeIf { it.any { alignment -> alignment != null } }.orEmpty()
+    }
 
     /** Splits one GFM table row into trimmed cell texts, dropping optional edge pipes. */
     private fun splitTableRow(line: String): List<String> {

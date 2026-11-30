@@ -25,8 +25,13 @@ sealed interface MarkdownBlock {
     data class Table(
         val header: List<List<MarkdownInline>>,
         val rows: List<List<List<MarkdownInline>>>,
+        /** Explicit alignment by column index. A null or missing entry uses the theme default. */
+        val columnAlignments: List<TableColumnAlignment?> = emptyList(),
     ) : MarkdownBlock
 }
+
+/** Horizontal alignment explicitly requested by a Markdown table delimiter. */
+enum class TableColumnAlignment { LEFT, CENTER, RIGHT }
 
 /** One list entry with optional GFM task state and an optional nested sub-list. */
 data class ListItem(

@@ -111,7 +111,11 @@ internal abstract class MarkdownExportStyles {
     open val hrInnerHtml: String get() = ""
 
     abstract val tableCss: String
+    /** Inline styles for a table's horizontal overflow container, when the theme uses one. */
+    open val tableContainerCss: String? get() = null
     abstract val thCss: String
+    /** CSS border value for internal cell dividers. */
+    open val tableCellDividerCss: String? get() = null
     abstract val tdCss: String
 
     /** Even body rows carry the striped background because inline CSS cannot express nth-child. */
@@ -275,14 +279,15 @@ internal object HydrogenExportStyles : MarkdownExportStyles() {
         "position: relative; width: 98%; height: 1px; border: none; margin: 32px 0; " +
             "background-image: linear-gradient(to right, #dddddd, #999999, #dddddd); overflow: visible;"
 
-    override val tableCss =
-        "margin: 0 auto 10px; font-size: 12px; width: auto; max-width: 100%; overflow: auto; border: 2px solid #c6c6c6;"
+    override val tableContainerCss = "max-width: 100%; margin: 0 0 10px; overflow-x: auto;"
+    override val tableCss = "margin: 0 auto; font-size: 12px; width: auto; border: 2px solid #c6c6c6;"
 
     override val thCss =
-        "background: #f6f6f6; color: #000000; text-align: left; padding: 12px 7px; line-height: 24px; font-size: 12px;"
+        "background: #f6f6f6; color: #000000; text-align: left; padding: 12px 7px; line-height: 24px; " +
+            "font-size: 12px; font-weight: 700;"
 
     override val tdCss =
-        "padding: 12px 7px; line-height: 24px; font-size: 12px; min-width: 120px;"
+        "padding: 12px 7px; line-height: 24px; font-size: 12px; min-width: 120px; color: $fontColor;"
 
     override val stripedTdCss = "$tdCss background: #fcfcfc;"
 
@@ -385,9 +390,8 @@ internal object GitHubExportStyles : MarkdownExportStyles() {
 
 /**
  * smart-blue export styles; values mirror docs/theme/smart-blue/smart-blue.css.
- * The h1 juejin-logo watermark is absent from the reference stylesheet, and the `.markdown-body`
- * grid background and `kbd` rule are intentionally not rendered: the export is a block fragment
- * with no body wrapper, and the model has no kbd element.
+ * The h1 watermark is rendered as an image and MarkdownToWechatHtml wraps the blocks in the
+ * document grid. The parser emits no kbd construct.
  */
 internal object SmartBlueExportStyles : MarkdownExportStyles() {
     override val fontColor = "#595959"
@@ -425,6 +429,14 @@ internal object SmartBlueExportStyles : MarkdownExportStyles() {
             "${spec.padding} ${spec.margin}$center$border"
     }
 
+    /** Places the upstream 32px watermark above h1 text using pasteable inline markup. */
+    override fun headingPrefixHtml(level: Int): String = if (level == 1) {
+        "<img src=\"data:image/png;base64,$SmartBlueHeadingLogoPngBase64\" alt=\"\" " +
+            "style=\"display: block; width: 32px; height: 32px; margin: 0 auto 8px; opacity: 0.36;\">"
+    } else {
+        ""
+    }
+
     override val paragraphCss =
         "font-size: 15px; line-height: 2; margin: 0; color: $fontColor; word-break: break-word;"
 
@@ -432,12 +444,10 @@ internal object SmartBlueExportStyles : MarkdownExportStyles() {
     override val quoteParagraphCss =
         "font-size: 15px; line-height: 2; margin: 0; color: #666666; word-break: break-word;"
 
-    // The stylesheet indents only `ul` (margin-left: 2em on top of the browser's 40px padding-left);
-    // ordered lists share it because the model carries a single list container style.
-    override val listCss = "padding-left: 40px; margin: 15px 0 15px 30px;"
+    override val listCss = "padding-left: 30px; margin: 15px 0;"
     override val listItemCss = "font-size: 15px; line-height: 2; margin-bottom: 0; color: $fontColor;"
     override val orderedListItemCss = "font-size: 15px; line-height: 2; margin-bottom: 0; color: $fontColor;"
-    override val nestedListCss = "padding-left: 40px; margin: 15px 0 15px 30px;"
+    override val nestedListCss = listCss
     override val taskItemPrefixCss = "list-style: none; "
 
     override val inlineCodeCss =
@@ -471,11 +481,11 @@ internal object SmartBlueExportStyles : MarkdownExportStyles() {
     /** The stylesheet sets only the top border; 8px is its .5em browser default at the 15px body size. */
     override val hrCss = "height: 1px; border: none; margin: 8px 0; background-color: #135ce0;"
 
-    override val tableCss =
-        "border-collapse: collapse; margin: 15px 0; width: auto; max-width: 100%; overflow-x: auto;"
+    override val tableContainerCss = "max-width: 100%; margin: 16px 0; overflow-x: auto;"
+    override val tableCss = "border-collapse: collapse; width: auto;"
 
     override val thCss =
-        "background: transparent; color: $fontColor; text-align: left; padding: 9px 15px; " +
+        "background: transparent; color: $fontColor; padding: 9px 15px; " +
             "font-size: 15px; font-weight: 700; border: 1px solid #dfe2e5;"
 
     override val tdCss =
@@ -618,12 +628,12 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
     override val tableCss =
         "width: 100%; margin: 16px 0; border: 1px solid #e8e0cf; border-spacing: 0; border-collapse: separate; " +
             "border-radius: 14px; background: #fffdf8; box-shadow: 0 6px 22px rgba(62, 48, 22, 0.10); overflow: hidden;"
+    override val tableCellDividerCss = "1px solid #e8e0cf"
     override val thCss =
         "padding: 11.52px 14.4px; color: #17172a; background: rgba(43, 127, 216, 0.10); text-align: left; " +
-            "font-size: 16px; line-height: 1.82; font-weight: 800; border-right: 1px solid #e8e0cf; border-bottom: 1px solid #e8e0cf;"
+            "font-size: 16px; line-height: 1.82; font-weight: 800;"
     override val tdCss =
-        "padding: 11.52px 14.4px; color: #1a1a2e; font-size: 16px; line-height: 1.82; " +
-            "border-right: 1px solid #e8e0cf; border-bottom: 1px solid #e8e0cf;"
+        "padding: 11.52px 14.4px; color: #1a1a2e; font-size: 16px; line-height: 1.82;"
     override val stripedTdCss = "$tdCss background: #faf6eb;"
     override val h1HasPrefix = false
     override val linkHasIcon = false

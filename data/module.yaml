@@ -13,6 +13,10 @@ dependencies:
   - io.insert-koin:koin-core:4.2.2
 
 settings:
+  jvm:
+    test:
+      # Database tests load the bundled SQLite native library.
+      freeJvmArgs: [--enable-native-access=ALL-UNNAMED]
   kotlin:
     ksp:
       processors:

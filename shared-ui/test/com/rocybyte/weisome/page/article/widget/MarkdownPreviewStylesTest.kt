@@ -2,11 +2,13 @@ package com.rocybyte.weisome.page.article.widget
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rocybyte.weisome.article.MarkdownThemeId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 class MarkdownPreviewStylesTest {
     @Test
@@ -19,6 +21,65 @@ class MarkdownPreviewStylesTest {
         assertEquals(20, heading.top)
         assertEquals(15, heading.bottom)
         assertEquals(5, heading.leftBorderBottomPadding)
+    }
+
+    @Test
+    /** Verifies the SmartBlue heading watermark size and excludes both margins from its h2 border. */
+    fun `maps smart blue heading decorations`() {
+        val styles = previewStylesFor(MarkdownThemeId.SMART_BLUE)
+        val watermark = assertNotNull(styles.h1Watermark)
+        val h2 = styles.headingSpec(2)
+
+        assertEquals(32, watermark.width)
+        assertEquals(32, watermark.height)
+        assertEquals(4.dp, h2.borderWidth)
+        assertEquals(30, h2.top)
+        assertEquals(30, h2.bottom)
+        assertEquals(0, h2.leftBorderBottomPadding)
+    }
+
+    @Test
+    /** Verifies SmartBlue applies a 30dp indent at every list level without extra ordered-item padding. */
+    fun `uses thirty dp per smart blue list level`() {
+        val styles = previewStylesFor(MarkdownThemeId.SMART_BLUE)
+
+        assertEquals(30, styles.listPaddingStart)
+        assertEquals(30, styles.nestedListPaddingStart)
+        assertEquals(0, styles.orderedItemExtraPaddingStart)
+    }
+
+    @Test
+    /** Verifies SmartBlue uses its cell grid, vertical margin, and content-based sizing. */
+    fun `maps smart blue table layout`() {
+        val styles = previewStylesFor(MarkdownThemeId.SMART_BLUE)
+
+        assertEquals(1.dp, styles.tableCellDividerWidth)
+        assertEquals(Color(0xFFDFE2E5), styles.tableBorderColor)
+        assertEquals(16.dp, styles.tableTopMargin)
+        assertEquals(16.dp, styles.tableBottomMargin)
+        assertEquals(true, styles.tableAutoSize)
+        assertEquals(TextAlign.Center, styles.tableHeaderTextAlign)
+    }
+
+    @Test
+    /** Verifies Hydrogen's width, centering, spacing, and text defaults. */
+    fun `maps hydrogen table layout`() {
+        val styles = previewStylesFor(MarkdownThemeId.HYDROGEN)
+
+        assertEquals(true, styles.tableAutoSize)
+        assertEquals(true, styles.tableCentered)
+        assertEquals(120.dp, styles.tableBodyContentMinWidth)
+        assertEquals(0.dp, styles.tableTopMargin)
+        assertEquals(10.dp, styles.tableBottomMargin)
+        assertEquals(FontWeight.Bold, styles.tableHeaderFontWeight)
+    }
+
+    @Test
+    /** Verifies unmarked table headers follow their theme's HTML alignment defaults. */
+    fun `uses theme defaults for unmarked table headers`() {
+        assertEquals(TextAlign.Center, previewStylesFor(MarkdownThemeId.CHOCOLATE).tableHeaderTextAlign)
+        assertEquals(TextAlign.Center, previewStylesFor(MarkdownThemeId.RIM).tableHeaderTextAlign)
+        assertEquals(TextAlign.Left, previewStylesFor(MarkdownThemeId.HYDROGEN).tableHeaderTextAlign)
     }
 
     @Test
@@ -44,6 +105,17 @@ class MarkdownPreviewStylesTest {
         assertEquals(Color(0xFFCCCCCC), styles.tableBorderColor)
         assertEquals(1.dp, styles.codeBlockBorderWidth)
         assertEquals(3.dp, styles.inlineCodeCornerRadius)
+    }
+
+    @Test
+    /** Verifies the Paper table has an opaque surface and theme-colored 1dp cell dividers. */
+    fun `uses the paper table surface and dividers`() {
+        val styles = previewStylesFor(MarkdownThemeId.TYPORA_PAPER)
+
+        assertEquals(Color(0xFFFFFDF8), styles.tableBackground)
+        assertEquals(Color(0x1A2B7FD8), styles.tableHeaderBackground)
+        assertEquals(1.dp, styles.tableCellDividerWidth)
+        assertEquals(Color(0xFFE8E0CF), styles.tableBorderColor)
     }
 
     @Test

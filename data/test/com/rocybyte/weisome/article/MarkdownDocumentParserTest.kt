@@ -214,6 +214,19 @@ class MarkdownDocumentParserTest {
     }
 
     @Test
+    /** Verifies alignment markers survive parsing and unmarked columns keep their place. */
+    fun `keeps explicit table column alignments`() {
+        val table = MarkdownDocumentParser.parse(
+            "Left | Default | Center | Right\n:--- | --- | :---: | ---:\na | b | c | d",
+        ).blocks.single() as MarkdownBlock.Table
+
+        assertEquals(
+            listOf(TableColumnAlignment.LEFT, null, TableColumnAlignment.CENTER, TableColumnAlignment.RIGHT),
+            table.columnAlignments,
+        )
+    }
+
+    @Test
     /** Verifies indented list items become nested children of the previous item. */
     fun `parses nested list items as children`() {
         assertEquals(

@@ -1,18 +1,15 @@
 // Source: https://github.com/cumt-robin/juejin-markdown-theme-smart-blue (smart-blue.css at the repo root)
-// Copied verbatim from
-// https://cdn.jsdelivr.net/gh/cumt-robin/juejin-markdown-theme-smart-blue@main/smart-blue.css (ref f740565).
+// Source snapshot: https://cdn.jsdelivr.net/gh/cumt-robin/juejin-markdown-theme-smart-blue@f740565/smart-blue.css
+// The h1:before PNG is stored in contracts/src/com/rocybyte/weisome/article/SmartBlueHeadingLogo.kt.
+// Both renderers place it centered above the title at 32px, 36% opacity, with an 8px gap.
 // This file is the canonical style reference for the WeChat article preview and HTML export
 // under the SMART_BLUE markdown theme. The two renderers (shared-ui Compose preview, data HTML
 // export) must stay aligned with it.
 //
 // Intentional deviations in both renderers:
-// - h1:before (the juejin-logo PNG watermark) is dropped: the rule and its base64 payload are
-//   removed from this reference, so level-one headings are centered without it.
-// - h1's symmetric 80px vertical spacing (50px margin + 30px padding) becomes hydrogen's
-//   asymmetric rhythm, rendering 35px above and 26px below (hydrogen renders 35/27). The padding
-//   only existed to clear that watermark, and hydrogen's small bottom margin only reads as 27px
-//   because its paragraphs carry a 22px top margin, which smartblue's export paragraphs do not.
-// - The .markdown-body grid background-image is not rendered: the export has no page background.
+// - Ordered and unordered lists use a 30-unit left indent at every level.
+// - The h1 watermark occupies its own row. WeiSome uses 35px above the watermark and a
+//   combined 26px below the heading before a paragraph, adapting the original 50px margins.
 // - kbd is not rendered: the Markdown parser produces no kbd block or inline.
 // - h4 to h6 carry no font-size upstream and fall back to the browser's 1em/0.83em/0.67em,
 //   resolved here against the 15px body size (15 / 12.45 / 10.05px).
