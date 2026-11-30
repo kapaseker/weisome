@@ -45,6 +45,8 @@ internal data class HeadingSpec(
     val borderBottomColor: Color = Color.Unspecified,
     /** Gap between the painted left border and the text; defaults to the 10dp every pre-existing bordered theme uses. */
     val borderLeftTextGap: Dp = 10.dp,
+    /** Bottom spacing inside the left border; null keeps all vertical spacing inside it. */
+    val leftBorderBottomPadding: Int? = null,
 )
 
 /**
@@ -317,8 +319,11 @@ internal val HydrogenPreviewStyles = MarkdownPreviewStyles(
     nestedListTopMargin = 3,
     headingSpecs = listOf(
         HeadingSpec(30f, FontWeight.Medium, 35, 5, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
-        // The 15px bottom is hydrogen's 10px h2 margin plus its 5px shared padding-bottom.
-        HeadingSpec(28f, FontWeight.Normal, 20, 15, borderLeft = true, borderWidth = 5.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
+        // Hydrogen's 15dp below the text is 5dp of padding plus 10dp of margin.
+        HeadingSpec(
+            28f, FontWeight.Normal, 20, 15, borderLeft = true, borderWidth = 5.dp,
+            borderBottom = false, muted = false, lineHeightMultiplier = 1.5f, leftBorderBottomPadding = 5,
+        ),
         HeadingSpec(24f, FontWeight.Normal, 15, 10, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
         HeadingSpec(20f, FontWeight.Medium, 35, 10, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
         HeadingSpec(16f, FontWeight.Normal, 35, 10, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),

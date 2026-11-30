@@ -2,6 +2,7 @@ package com.rocybyte.weisome.article.html
 
 import com.rocybyte.weisome.article.MarkdownBlock
 import com.rocybyte.weisome.article.MarkdownExportStyles
+import com.rocybyte.weisome.article.withWechatTextFont
 
 /**
  * Renders a heading block as a styled heading element with the theme's decorations.
@@ -18,5 +19,6 @@ internal fun renderHeading(
         if (styles.firstLetterCapitalized && block.level in 2..3) capitalizeFirstLetter(block.content) else block.content
     val prefix = styles.headingPrefixHtml(block.level)
     val suffix = styles.headingSuffixHtml(block.level)
-    return "<h${block.level} style=\"${styles.headingCss(block.level, atDocumentStart)}\">$prefix${renderInline(content, styles)}$suffix</h${block.level}>"
+    val css = withWechatTextFont(styles.headingCss(block.level, atDocumentStart))
+    return "<h${block.level} style=\"$css\">$prefix${renderInline(content, styles)}$suffix</h${block.level}>"
 }

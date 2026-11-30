@@ -32,7 +32,7 @@ class BlockQuoteTest {
         assertTrue(html.startsWith("<blockquote style=\"position: relative; color: #666666; padding: 5px 23px 1px; margin: 22px 0; border-left: 4px solid #cbcbcb; background-color: rgba(200, 200, 200, 0.12);\">"))
         assertTrue(html.contains("<span style=\"position: absolute; font-size: 24px; font-weight: 800; line-height: 24px; color: #cbcbcb; opacity: 0.6; top: 4px; left: 6px;\">\u201C</span>"))
         assertTrue(html.contains("right: 8px; bottom: -8px;\">\u201D</span>"))
-        assertTrue(html.contains("<p style=\"font-size: 16px; line-height: 1.75; margin: 10px 0; color: #666666; word-break: break-word;\">Quoted</p>"))
+        assertTrue(html.contains("<p style=\"font-family: 'Microsoft YaHei', sans-serif; font-size: 16px; line-height: 1.75; margin: 10px 0; color: #666666; word-break: break-word;\">Quoted</p>"))
     }
 
     @Test
@@ -68,7 +68,7 @@ class BlockQuoteTest {
 
         assertEquals(
             "<blockquote style=\"color: #59636e; padding: 0 1em; margin: 0 0 16px; border-left: 0.25em solid #d1d9e0;\">" +
-                "<p style=\"font-size: 16px; line-height: 1.5; margin: 0 0 16px; color: #59636e; word-break: break-word;\">Quoted</p>" +
+                "<p style=\"font-family: 'Microsoft YaHei', sans-serif; font-size: 16px; line-height: 1.5; margin: 0 0 16px; color: #59636e; word-break: break-word;\">Quoted</p>" +
                 "</blockquote>",
             html,
         )
@@ -79,7 +79,7 @@ class BlockQuoteTest {
     fun `renders smart blue blockquote with tinted background`() {
         assertEquals(
             "<blockquote style=\"background: #fff9f9; margin: 30px 0; padding: 2px 20px; border-left: 4px solid #b2aec5;\">" +
-                "<p style=\"font-size: 15px; line-height: 2; margin: 0; color: #666666; word-break: break-word;\">Quoted</p>" +
+                "<p style=\"font-family: 'Microsoft YaHei', sans-serif; font-size: 15px; line-height: 2; margin: 0; color: #666666; word-break: break-word;\">Quoted</p>" +
                 "</blockquote>",
             renderBlockQuote(
                 MarkdownBlock.BlockQuote(
@@ -115,7 +115,7 @@ class BlockQuoteTest {
     fun `renders rim quote with a purple left border`() {
         assertEquals(
             "<blockquote style=\"margin: 14.4px 0; padding: 0 15px 0 17px; border-left: 3px solid #4e3e8b;\">" +
-                "<p style=\"font-size: 18px; line-height: 1.7; margin: 14.4px 0; color: #13202c; word-break: break-word;\">Quoted</p>" +
+                "<p style=\"font-family: 'Microsoft YaHei', sans-serif; font-size: 18px; line-height: 1.7; margin: 14.4px 0; color: #13202c; word-break: break-word;\">Quoted</p>" +
                 "</blockquote>",
             renderBlockQuote(
                 MarkdownBlock.BlockQuote(

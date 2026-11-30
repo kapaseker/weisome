@@ -10,6 +10,18 @@ import kotlin.test.assertEquals
 
 class MarkdownPreviewStylesTest {
     @Test
+    /** Verifies the Hydrogen heading leaves 10dp below the border and keeps 5dp inside it. */
+    fun `maps hydrogen h2 left border padding`() {
+        val heading = previewStylesFor(MarkdownThemeId.HYDROGEN).headingSpec(2)
+
+        assertEquals(true, heading.borderLeft)
+        assertEquals(5.dp, heading.borderWidth)
+        assertEquals(20, heading.top)
+        assertEquals(15, heading.bottom)
+        assertEquals(5, heading.leftBorderBottomPadding)
+    }
+
+    @Test
     /** Verifies the Rim selector resolves its core typography and color tokens. */
     fun `selects rim preview styles`() {
         val styles = previewStylesFor(MarkdownThemeId.RIM)

@@ -2,6 +2,7 @@ package com.rocybyte.weisome.article.html
 
 import com.rocybyte.weisome.article.MarkdownBlock
 import com.rocybyte.weisome.article.MarkdownExportStyles
+import com.rocybyte.weisome.article.withWechatTextFont
 
 /** Renders a paragraph block while preserving authored line breaks and the theme's first-letter rule. */
 internal fun renderParagraph(
@@ -15,5 +16,5 @@ internal fun renderParagraph(
     val lines = block.lines.mapIndexed { index, line ->
         if (index == 0 && styles.firstLetterCapitalized) capitalizeFirstLetter(line) else line
     }
-    return "<p style=\"$css\">${lines.joinToString("<br/>", transform = { renderInline(it, styles) })}</p>"
+    return "<p style=\"${withWechatTextFont(css)}\">${lines.joinToString("<br/>", transform = { renderInline(it, styles) })}</p>"
 }

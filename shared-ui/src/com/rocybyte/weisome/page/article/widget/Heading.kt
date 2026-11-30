@@ -206,6 +206,9 @@ private fun BorderedHeading(
     atDocumentStart: Boolean = false,
 ) {
     val spec = styles.headingSpec(level)
+    val topSpacing = if (atDocumentStart) 0 else spec.top
+    val bottomPadding = spec.leftBorderBottomPadding ?: spec.bottom
+    val topMargin = if (spec.leftBorderBottomPadding != null) topSpacing else 0
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val borderColor by animateColorAsState(
@@ -223,6 +226,7 @@ private fun BorderedHeading(
         color = if (spec.muted) styles.mutedColor else styles.headingColor,
         fontFamily = if (styles.headingFontSerif && level <= 4) FontFamily.Serif else null,
         modifier = Modifier
+            .padding(top = topMargin.dp, bottom = (spec.bottom - bottomPadding).dp)
             .hoverable(interactionSource)
             .drawBehind {
                 drawRect(borderColor, size = Size(spec.borderWidth.toPx(), size.height))
@@ -231,8 +235,8 @@ private fun BorderedHeading(
             // puts its 2px-bar-to-text distance at the export's 8px, others keep 10dp.
             .padding(start = spec.borderWidth + spec.borderLeftTextGap)
             .padding(
-                top = if (atDocumentStart) 0.dp else spec.top.dp,
-                bottom = spec.bottom.dp,
+                top = (topSpacing - topMargin).dp,
+                bottom = bottomPadding.dp,
             ),
     )
 }

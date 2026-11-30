@@ -20,7 +20,7 @@ class AyuExportTest {
         assertTrue(
             html.contains(
                 "font-size: 1.5em; font-weight: 500; line-height: 1.5em; margin: 1.5em 0 0.75em; " +
-                    "color: #4d5255; font-family: AvenirNext-Medium;",
+                    "color: #4d5255; font-family: 'Microsoft YaHei', AvenirNext-Medium, sans-serif;",
             ),
         )
         assertTrue(html.contains("font-size: 1.3em; font-weight: 500;"))

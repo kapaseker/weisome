@@ -154,6 +154,19 @@ internal fun exportStylesFor(theme: MarkdownThemeId): MarkdownExportStyles = whe
 internal fun Int.toCssColor(): String = "#%06x".format(this and 0xFFFFFF)
 
 private const val monospaceFont = "Menlo, Monaco, Consolas, 'Courier New', monospace"
+private const val preferredTextFont = "'Microsoft YaHei'"
+
+/** Gives exported prose and headings the preferred font, with the theme's font as a fallback. */
+internal fun withWechatTextFont(css: String): String {
+    val familyProperty = "font-family: "
+    val declaration = css.indexOf(familyProperty)
+    return if (declaration >= 0) {
+        val valueStart = declaration + familyProperty.length
+        css.substring(0, valueStart) + "$preferredTextFont, " + css.substring(valueStart)
+    } else {
+        "$familyProperty$preferredTextFont, sans-serif; $css"
+    }
+}
 
 /** Hydrogen export styles; values mirror docs/theme/hydrogen/hydrogen.scss. */
 internal object HydrogenExportStyles : MarkdownExportStyles() {
@@ -1573,7 +1586,7 @@ internal object AyuExportStyles : MarkdownExportStyles() {
 
     override fun headingCss(level: Int): String =
         "font-size: ${headingSize(level)}; font-weight: 500; line-height: 1.5em; " +
-            "margin: 1.5em 0 0.75em; color: #4d5255; font-family: AvenirNext-Medium;"
+            "margin: 1.5em 0 0.75em; color: #4d5255; font-family: AvenirNext-Medium, sans-serif;"
 
     override val paragraphCss =
         "font-size: 16px; line-height: 1.6em; margin: 0.75em 0 0.45em; color: $fontColor;"
