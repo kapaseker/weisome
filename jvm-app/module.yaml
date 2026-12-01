@@ -16,4 +16,8 @@ settings:
     test:
       # The bundled SQLite driver loads a native library in the test JVM.
       freeJvmArgs: [--enable-native-access=ALL-UNNAMED]
+  publishing:
+    # Single source of truth for the app version. Must be MAJOR.MINOR.PATCH (numeric),
+    # which the jpackage --app-version flag consumes directly for Windows msi.
+    version: 0.1.0
 
