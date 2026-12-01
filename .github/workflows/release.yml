@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to build (e.g. v0.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows-msi:
+    runs-on: windows-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Verify tag matches publishing.version
+        shell: pwsh
+        run: |
+          $tag = $env:RELEASE_TAG -replace '^v', ''
+          $m = [regex]::Match((Get-Content jvm-app/module.yaml -Raw), '(?m)^\s*version:\s*(\d+(?:\.\d+){0,2})\s*$')
+          if (-not $m.Success) { throw 'publishing.version not found in jvm-app/module.yaml' }
+          if ($tag -ne $m.Groups[1].Value) { throw "tag '$env:RELEASE_TAG' != module.yaml version '$($m.Groups[1].Value)'" }
+          "version: $tag"
+
+      - name: Restore Kotlin toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/JetBrains/Kotlin
+          key: kt-${{ hashFiles('kotlin.bat', '**/module.yaml') }}
+          restore-keys: |
+            kt-${{ hashFiles('kotlin.bat') }}
+            kt-
+
+      - name: Install WiX Toolset 3.14
+        shell: pwsh
+        run: |
+          $existing = Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset v3*\bin\candle.exe", "${env:ProgramFiles}\WiX Toolset v3*\bin\candle.exe" -ErrorAction SilentlyContinue
+          if ($existing) { "WiX already installed: $($existing[0].FullName)"; exit 0 }
+          Invoke-WebRequest 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314.exe' -OutFile "$env:TEMP\wix314.exe"
+          Start-Process "$env:TEMP\wix314.exe" -ArgumentList '/quiet' -Wait
+          if (-not (Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset v3*\bin\candle.exe" -ErrorAction SilentlyContinue)) { throw 'WiX install failed' }
+
+      - name: Check
+        shell: pwsh
+        run: .\kotlin.bat check
+
+      - name: Package MSI
+        shell: pwsh
+        run: .\package-windows.ps1
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: build/package/out/*.msi
+          generate_release_notes: true

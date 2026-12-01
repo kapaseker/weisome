@@ -1,0 +1,204 @@
+#Requires -Version 7.0
+<#
+.SYNOPSIS
+    Packages WeiSome into a Windows MSI installer using jpackage.
+
+.DESCRIPTION
+    Builds the JVM modules with the Kotlin Toolchain, stages the module jars and
+    all resolved runtime dependency jars into one directory, then runs jpackage
+    from the same JDK the toolchain used for compilation.
+
+    Output: build/package/out/WeiSome-<version>.msi
+    The app version is read from jvm-app/module.yaml (publishing.version), the
+    single source of truth.
+
+.PARAMETER JdkHome
+    Optional JDK home (>= 25) used for jpackage/jlink. Defaults to the JDK
+    auto-provisioned by the Kotlin Toolchain, discovered from the build state.
+
+.PARAMETER CacheDir
+    Maven cache populated by the toolchain, used to collect dependency jars.
+
+.PARAMETER SelfTest
+    Runs the dependency-graph parser self-check and exits without packaging.
+#>
+[CmdletBinding()]
+param(
+    [string]$JdkHome,
+    [string]$CacheDir = "$env:LOCALAPPDATA\JetBrains\Kotlin\.m2.cache",
+    [switch]$SelfTest
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$Root = $PSScriptRoot
+$AppName = 'WeiSome'
+$Vendor = 'rocybyte'
+$Description = 'Desktop Markdown editor for WeChat Official Account formatting'
+$Modules = 'contracts', 'data', 'highlights', 'shared-ui', 'jvm-app'
+$MainJar = 'jvm-app-jvm.jar'
+# Modules the bundled runtime must contain; jpackage's jdeps scan covers the rest.
+$RuntimeModules = 'java.base,java.desktop,java.logging,java.sql,java.management,jdk.unsupported'
+
+# Reads the app version from jvm-app/module.yaml; the only numeric version key in that file.
+function Get-AppVersion {
+    $yaml = Get-Content (Join-Path $Root 'jvm-app\module.yaml') -Raw
+    $m = [regex]::Match($yaml, '(?m)^\s*version:\s*(\d+(?:\.\d+){0,2})\s*$')
+    if (-not $m.Success) { throw 'publishing.version not found in jvm-app/module.yaml' }
+    return $m.Groups[1].Value
+}
+
+# Finds the JDK home provisioned by the Kotlin Toolchain, recorded in the build incremental state.
+# Prefers the Temurin JDK used for compilation over the JBR provisioned for hot reload.
+function Find-ToolchainJdk {
+    $fallback = $null
+    foreach ($f in (Get-ChildItem (Join-Path $Root 'build\incremental.state') -Filter 'jdk-provisioning*' -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending)) {
+        try {
+            $state = Get-Content $f.FullName -Raw | ConvertFrom-Json
+            $result = $state.outputValues.serializedOutput | ConvertFrom-Json
+            if ($result.type -notlike '*.Provisioned') { continue }
+            $jdkPath = $result.jdk.homeDir
+            if (-not $jdkPath -or -not (Test-Path (Join-Path $jdkPath 'bin\jpackage.exe'))) { continue }
+            if ($result.jdk.distribution -eq 'EclipseTemurin') { return $jdkPath }
+            if (-not $fallback) { $fallback = $jdkPath }
+        } catch { }
+    }
+    return $fallback
+}
+
+# Parses `kotlin show dependencies` tree output into a resolved group:artifact -> version map.
+# Lines prefixed with a module name (e.g. `shared-ui:jvm:`) declare requested versions and are
+# skipped; only graph nodes carry resolutions. Maven groups must contain a dot. A `-> version`
+# suffix overrides the requested version; `-bom` artifacts carry no jar.
+function Parse-DependencyGraph {
+    param([string[]]$Lines)
+    $pattern = '(?<g>[a-z][a-z0-9\-]*(?:\.[a-z0-9\-]+)+):(?<a>[A-Za-z0-9.\-]+):(?<v>\d[\w.\-]*)(?:\s*->\s*(?<rv>\d[\w.\-]*))?'
+    $declared = '^(contracts|data|highlights|shared-ui|jvm-app):'
+    $resolved = [ordered]@{}
+    foreach ($line in $Lines) {
+        $body = $line -replace '^[│├╰─\s]+', ''
+        if ($body -match $declared) { continue }
+        foreach ($x in [regex]::Matches($body, $pattern)) {
+            $artifact = "$($x.Groups['g'].Value):$($x.Groups['a'].Value)"
+            if ($x.Groups['a'].Value -like '*-bom') { continue }
+            $version = if ($x.Groups['rv'].Success) { $x.Groups['rv'].Value } else { $x.Groups['v'].Value }
+            if (-not $resolved.Contains($artifact)) {
+                $resolved[$artifact] = $version
+            } elseif ($resolved[$artifact] -ne $version) {
+                throw "inconsistent dependency resolution for ${artifact}: $($resolved[$artifact]) vs $version"
+            }
+        }
+    }
+    return $resolved
+}
+
+# Copies module jars and all resolved dependency jars into the jpackage --input directory.
+# Same-named jars from different groups get the group prefixed to avoid silent overwrite.
+function New-StagingDir {
+    param([string]$InputDir, $Dependencies)
+    if (Test-Path $InputDir) { Remove-Item $InputDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $InputDir | Out-Null
+    foreach ($m in $Modules) {
+        $jar = Join-Path $Root "build\tasks\_${m}_jarJvm\${m}-jvm.jar"
+        if (-not (Test-Path $jar)) { throw "missing $jar; run '.\kotlin.bat build -m jvm-app' first" }
+        Copy-Item $jar $InputDir
+    }
+    $names = @{}
+    $missing = @()
+    foreach ($artifact in $Dependencies.Keys) {
+        $g, $a = $artifact -split ':', 2
+        $v = $Dependencies[$artifact]
+        $gPath = $g -replace '\.', '\'
+        $dir = Join-Path $CacheDir "$gPath\$a\$v"
+        $src = Join-Path $dir "$a-$v.jar"
+        if (-not (Test-Path $src)) {
+            # Amper's cache may store jars with a ~ prefix and hash suffix.
+            $src = Get-ChildItem $dir -Filter "~$a-$v.jar*" -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($src) { $src = $src.FullName }
+        }
+        if (-not $src) {
+            # Gradle Module Metadata redirect nodes (KMP parents like androidx.datastore:datastore,
+            # skiko, org.jetbrains re-exports) ship only .pom/.module/sources; real jars are separate nodes.
+            $files = @(Get-ChildItem $dir -File -ErrorAction SilentlyContinue)
+            $realJars = $files | Where-Object { $_.Name -like '*.jar*' -and $_.Name -notlike '*-sources.jar*' }
+            if ($files.Count -gt 0 -and -not $realJars) { continue }
+            $missing += $artifact
+            continue
+        }
+        $dest = "$a-$v.jar"
+        if ($names.ContainsKey($dest)) { $dest = ($g -replace '[^\w.\-]', '_') + "_$a-$v.jar" }
+        $names[$dest] = $true
+        Copy-Item $src (Join-Path $InputDir $dest)
+    }
+    if ($missing) { throw "dependency jars not found in '$CacheDir' (run a build first): $($missing -join ', ')" }
+    return $Modules.Count + $names.Count
+}
+
+# Verifies Parse-DependencyGraph against representative tree lines; fails if resolution logic breaks.
+function Invoke-SelfTest {
+    $sample = @(
+        '├─── jvm-app:main:org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0',
+        '│    ╰─── org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0',
+        '│    ├─── org.jetbrains.kotlin:kotlin-stdlib:1.9.24 -> 2.4.20 (*)',
+        '│    ├─── org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0',
+        '│    │    ╰─── org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0 (c)',
+        '├─── Module contracts',
+        '│    ├─── shared-ui:jvm:org.jetbrains.compose.material:material-ripple:1.12.0',
+        '│    │    ╰─── org.jetbrains.compose.material:material-ripple:1.12.0 -> 1.12.1 (*)',
+        '│    ╰─── org.jetbrains.compose.material:material-ripple:1.12.1 (*)'
+    )
+    $r = Parse-DependencyGraph $sample
+    if ($r['org.jetbrains.kotlin:kotlin-stdlib'] -ne '2.4.20') { throw 'self-test: stdlib resolution wrong' }
+    if ($r.Contains('org.jetbrains.kotlinx:kotlinx-coroutines-bom')) { throw 'self-test: bom not skipped' }
+    if ($r['org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose'] -ne '2.11.0') { throw 'self-test: node line misparsed' }
+    if ($r['org.jetbrains.kotlinx:kotlinx-coroutines-core'] -ne '1.11.0') { throw 'self-test: (c) line dropped' }
+    if ($r['org.jetbrains.compose.material:material-ripple'] -ne '1.12.1') { throw 'self-test: declared-line version leaked into resolution' }
+    Write-Output 'parser self-test OK'
+}
+
+if ($SelfTest) { Invoke-SelfTest; exit 0 }
+
+Push-Location $Root
+try {
+    $version = Get-AppVersion
+    Write-Output "version: $version"
+
+    & .\kotlin.bat build -m jvm-app
+    if ($LASTEXITCODE -ne 0) { throw "kotlin build failed (exit $LASTEXITCODE)" }
+
+    if (-not $JdkHome) { $JdkHome = Find-ToolchainJdk }
+    if (-not $JdkHome -or -not (Test-Path (Join-Path $JdkHome 'bin\jpackage.exe'))) {
+        throw 'jpackage not found in the toolchain JDK; pass -JdkHome <path to JDK 25+>'
+    }
+    Write-Output "jdk: $JdkHome"
+
+    $deps = Parse-DependencyGraph (& .\kotlin.bat show dependencies -m jvm-app)
+    $inputDir = Join-Path $Root 'build\package\input'
+    $staged = New-StagingDir $inputDir $deps
+    Write-Output "staged $staged jars into $inputDir"
+
+    $wix = Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset v3*\bin\candle.exe", "${env:ProgramFiles}\WiX Toolset v3*\bin\candle.exe" -ErrorAction SilentlyContinue |
+        Select-Object -First 1
+    if (-not $wix) { throw 'WiX Toolset 3.x not found; required to build msi (see .github/workflows/release.yml install step)' }
+    $env:Path = "$($wix.DirectoryName);$env:Path"
+    Write-Output "wix: $($wix.DirectoryName)"
+
+    $outDir = Join-Path $Root 'build\package\out'
+    New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+    Remove-Item (Join-Path $outDir "$AppName-$version.msi") -ErrorAction SilentlyContinue
+
+    & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi --name $AppName --app-version $version `
+        --input $inputDir --main-jar $MainJar `
+        --icon (Join-Path $Root 'jvm-app\assets\ic_app.ico') `
+        --dest $outDir --vendor $Vendor --description $Description `
+        --add-modules $RuntimeModules `
+        --java-options '--enable-native-access=ALL-UNNAMED' `
+        --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
+    if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit $LASTEXITCODE)" }
+
+    $msi = Get-Item (Join-Path $outDir "$AppName-$version.msi")
+    Write-Output ("artifact: {0} ({1:N1} MB)" -f $msi.FullName, ($msi.Length / 1MB))
+}
+finally { Pop-Location }
