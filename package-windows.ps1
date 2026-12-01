@@ -49,6 +49,26 @@ function Get-AppVersion {
     return $m.Groups[1].Value
 }
 
+# Reads the Main-Class attribute from a jar's MANIFEST.MF.
+# ponytail: assumes a single-line Main-Class value (true for this project); manifest
+# continuation lines for long class names would need proper unfolding if ever needed.
+function Get-MainClass {
+    param([string]$JarPath)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($JarPath)
+    try {
+        $entry = $zip.GetEntry('META-INF/MANIFEST.MF')
+        if (-not $entry) { throw "MANIFEST.MF not found in $JarPath" }
+        $reader = New-Object System.IO.StreamReader($entry.Open())
+        $manifest = $reader.ReadToEnd()
+        $reader.Dispose()
+    }
+    finally { $zip.Dispose() }
+    $m = [regex]::Match($manifest, '(?m)^Main-Class:\s*(\S+)\s*$')
+    if (-not $m.Success) { throw "Main-Class not found in $JarPath manifest" }
+    return $m.Groups[1].Value
+}
+
 # Finds the JDK home provisioned by the Kotlin Toolchain, recorded in the build incremental state.
 # Prefers the Temurin JDK used for compilation over the JBR provisioned for hot reload.
 function Find-ToolchainJdk {
@@ -191,14 +211,39 @@ try {
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
     Remove-Item (Join-Path $outDir "$AppName-$version.msi") -ErrorAction SilentlyContinue
 
-    & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi --name $AppName --app-version $version `
+    # Build the app-image first, patch the launcher cfg, then wrap it into msi.
+    # Root cause (verified empirically): jpackage writes neither app.mainclass
+    # (unless --main-class is passed) nor the main jar into app.classpath, and its
+    # launcher ignores -classpath in -jar mode. Without the patch the packaged app
+    # fails to see any dependency classes (NoClassDefFoundError on first lambda).
+    $appImageDir = Join-Path $Root 'build\package\appimage'
+    Remove-Item (Join-Path $appImageDir $AppName) -Recurse -Force -ErrorAction SilentlyContinue
+
+    & (Join-Path $JdkHome 'bin\jpackage.exe') --type app-image --name $AppName --app-version $version `
         --input $inputDir --main-jar $MainJar `
         --icon (Join-Path $Root 'jvm-app\assets\ic_app.ico') `
-        --dest $outDir --vendor $Vendor --description $Description `
+        --dest $appImageDir --vendor $Vendor --description $Description `
         --add-modules $RuntimeModules `
-        --java-options '--enable-native-access=ALL-UNNAMED' `
+        --java-options '--enable-native-access=ALL-UNNAMED'
+    if ($LASTEXITCODE -ne 0) { throw "jpackage app-image failed (exit $LASTEXITCODE)" }
+
+    $cfgPath = Join-Path $appImageDir "$AppName\app\$AppName.cfg"
+    $mainClass = Get-MainClass (Join-Path $inputDir $MainJar)
+    $cfgLines = [System.Collections.Generic.List[string]][System.IO.File]::ReadAllLines($cfgPath)
+    $insertAt = 0
+    for ($i = 0; $i -lt $cfgLines.Count; $i++) {
+        if ($cfgLines[$i] -match '^app\.mainjar=') { $insertAt = $i + 1; break }
+    }
+    $cfgLines.Insert($insertAt, "app.mainclass=$mainClass")
+    $cfgLines.Insert($insertAt + 1, "app.classpath=`$APPDIR\$MainJar")
+    [System.IO.File]::WriteAllLines($cfgPath, $cfgLines, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Output "patched launcher cfg: app.mainclass=$mainClass; main jar added to app.classpath"
+
+    & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi `
+        --app-image (Join-Path $appImageDir $AppName) `
+        --dest $outDir `
         --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
-    if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit $LASTEXITCODE)" }
+    if ($LASTEXITCODE -ne 0) { throw "jpackage msi failed (exit $LASTEXITCODE)" }
 
     $msi = Get-Item (Join-Path $outDir "$AppName-$version.msi")
     Write-Output ("artifact: {0} ({1:N1} MB)" -f $msi.FullName, ($msi.Length / 1MB))
