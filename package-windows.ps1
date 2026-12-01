@@ -114,15 +114,17 @@ function New-StagingDir {
         $dir = Join-Path $CacheDir "$gPath\$a\$v"
         $src = Join-Path $dir "$a-$v.jar"
         if (-not (Test-Path $src)) {
-            # Amper's cache may store jars with a ~ prefix and hash suffix.
-            $src = Get-ChildItem $dir -Filter "~$a-$v.jar*" -File -ErrorAction SilentlyContinue | Select-Object -First 1
+            # Amper's cache may store jars with a ~ prefix and hash suffix; zero-byte
+            # entries are download fragments/locks, not jars.
+            $src = Get-ChildItem $dir -Filter "~$a-$v.jar*" -File -ErrorAction SilentlyContinue |
+                Where-Object Length -gt 0 | Select-Object -First 1
             if ($src) { $src = $src.FullName }
         }
         if (-not $src) {
             # Gradle Module Metadata redirect nodes (KMP parents like androidx.datastore:datastore,
             # skiko, org.jetbrains re-exports) ship only .pom/.module/sources; real jars are separate nodes.
             $files = @(Get-ChildItem $dir -File -ErrorAction SilentlyContinue)
-            $realJars = $files | Where-Object { $_.Name -like '*.jar*' -and $_.Name -notlike '*-sources.jar*' }
+            $realJars = $files | Where-Object { $_.Name -like '*.jar*' -and $_.Name -notlike '*-sources.jar*' -and $_.Length -gt 0 }
             if ($files.Count -gt 0 -and -not $realJars) { continue }
             $missing += $artifact
             continue
