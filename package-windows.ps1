@@ -196,7 +196,9 @@ try {
     $version = Get-AppVersion
     Write-Output "version: $version"
 
-    & .\kotlin.bat build -m jvm-app
+    # Build every JVM module: `build -m jvm-app` compiles against dependency classes but
+    # does not run their jar tasks, so staging would find no dependency jars on a clean build.
+    & .\kotlin.bat build -m contracts -m data -m highlights -m shared-ui -m jvm-app
     if ($LASTEXITCODE -ne 0) { throw "kotlin build failed (exit $LASTEXITCODE)" }
 
     if (-not $JdkHome) { $JdkHome = Find-ToolchainJdk }
