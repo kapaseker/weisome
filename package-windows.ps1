@@ -69,9 +69,18 @@ function Get-MainClass {
     return $m.Groups[1].Value
 }
 
-# Finds the JDK home provisioned by the Kotlin Toolchain, recorded in the build incremental state.
-# Prefers the Temurin JDK used for compilation over the JBR provisioned for hot reload.
+# Finds the JDK the toolchain compiled jvm-app with, recorded in the compile task's incremental
+# state as inputValues['jdk.home']; covers both system JAVA_HOME and provisioned JDKs. Falls
+# back to the provisioning state, preferring the Temurin JDK over the JBR for hot reload.
 function Find-ToolchainJdk {
+    foreach ($f in (Get-ChildItem (Join-Path $Root 'build\incremental.state') -Filter '_jvm-app_compileJvm*' -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending)) {
+        try {
+            $state = Get-Content $f.FullName -Raw | ConvertFrom-Json
+            $jdkPath = $state.inputValues.'jdk.home'
+            if ($jdkPath -and (Test-Path (Join-Path $jdkPath 'bin\jpackage.exe'))) { return $jdkPath }
+        } catch { }
+    }
     $fallback = $null
     foreach ($f in (Get-ChildItem (Join-Path $Root 'build\incremental.state') -Filter 'jdk-provisioning*' -File -ErrorAction SilentlyContinue |
             Sort-Object LastWriteTime -Descending)) {

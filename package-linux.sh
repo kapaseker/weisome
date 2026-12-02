@@ -32,29 +32,21 @@ echo "version: $version"
 # classes but does not re-run their jar tasks, which stages stale dependency jars.
 ./kotlin build -m contracts -m data -m highlights -m shared-ui -m jvm-app
 
-# Finds the JDK home provisioned by the Kotlin Toolchain, recorded in the build incremental
-# state. Prefers the Temurin JDK used for compilation; falls back to the newest usable one.
+# Finds the JDK the toolchain actually compiled jvm-app with, recorded in the compile task's
+# incremental state as inputValues["jdk.home"]. This covers both the system JAVA_HOME case and
+# a provisioned JDK, and guarantees jpackage matches the compiled class files.
 jdk="${JDK_HOME:-}"
 if [ -z "$jdk" ]; then
     jdk=$(python3 - <<'PY'
 import glob, json, os
-best = ''
-for f in sorted(glob.glob('build/incremental.state/jdk-provisioning*'), key=os.path.getmtime, reverse=True):
+for f in sorted(glob.glob('build/incremental.state/_jvm-app_compileJvm-*'), key=os.path.getmtime, reverse=True):
     try:
-        state = json.load(open(f))
-        out = json.loads(state['outputValues']['serializedOutput'])
-        if not out.get('type', '').endswith('.Provisioned'):
-            continue
-        home = out['jdk']['homeDir']
-        if not os.path.isfile(os.path.join(home, 'bin', 'jpackage')):
-            continue
-        if out['jdk'].get('distribution') == 'EclipseTemurin':
-            best = home
+        home = json.load(open(f))['inputValues'].get('jdk.home', '')
+        if home and os.path.isfile(os.path.join(home, 'bin', 'jpackage')):
+            print(home)
             break
-        best = best or home
     except Exception:
         pass
-print(best)
 PY
 )
 fi
