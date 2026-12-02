@@ -217,12 +217,27 @@ try {
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
     Remove-Item (Join-Path $outDir "$AppName-$version.msi") -ErrorAction SilentlyContinue
 
+    # Build a custom runtime with a base CDS archive: jpackage's internal jlink
+    # never dumps classes.jsa, so AutoCreateSharedArchive would be a silent no-op.
+    # jlink here + -Xshare:dump gives the launcher a base archive; the dynamic
+    # archive is appended on clean app exit for later launches.
+    $rtDir = Join-Path $Root 'build\package\runtime'
+    Remove-Item $rtDir -Recurse -Force -ErrorAction SilentlyContinue
+    & (Join-Path $JdkHome 'bin\jlink.exe') --add-modules $RuntimeModules --output $rtDir `
+        --strip-debug --no-man-pages --no-header-files --compress=zip-6
+    if ($LASTEXITCODE -ne 0) { throw "jlink failed (exit $LASTEXITCODE)" }
+    & (Join-Path $rtDir 'bin\java.exe') -Xshare:dump
+    if ($LASTEXITCODE -ne 0) { throw "Xshare:dump failed (exit $LASTEXITCODE)" }
+    Write-Output "runtime with base CDS: $rtDir"
+
     & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi --name $AppName --app-version $version `
         --input $inputDir --main-jar $MainJar --main-class $mainClass `
         --icon (Join-Path $Root 'jvm-app\assets\ic_app.ico') `
         --dest $outDir --vendor $Vendor --description $Description `
-        --add-modules $RuntimeModules `
+        --runtime-image $rtDir `
         --java-options '--enable-native-access=ALL-UNNAMED' `
+        --java-options '-XX:+AutoCreateSharedArchive' `
+        --java-options '-XX:SharedArchiveFile=$APPDIR\WeiSome.jsa' `
         --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
     if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit $LASTEXITCODE)" }
 
