@@ -5,7 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.rocybyte.weisome.repository.settings.DisplaySettingsRepo
 import com.rocybyte.weisome.settings.DefaultUiScale
 import com.rocybyte.weisome.settings.normalizeDisplayScale
-import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,7 @@ data class UiScaleUiState(
     val saveFailed: Boolean = false,
 )
 
+@OptIn(ExperimentalAtomicApi::class)
 class SettingsViewModel(
     private val repository: DisplaySettingsRepo,
 ) : ViewModel() {
@@ -42,8 +44,8 @@ class SettingsViewModel(
     val uiScaleState: StateFlow<UiScaleUiState> = _uiScaleState.asStateFlow()
     private val textSaveMutex = Mutex()
     private val uiSaveMutex = Mutex()
-    private val textSaveGeneration = AtomicLong()
-    private val uiSaveGeneration = AtomicLong()
+    private val textSaveGeneration = AtomicLong(0)
+    private val uiSaveGeneration = AtomicLong(0)
 
     init {
         viewModelScope.launch(Dispatchers.Default) {
@@ -113,16 +115,16 @@ class SettingsViewModel(
 
     /** Serializes text-scale writes and suppresses failures from superseded requests. */
     private fun persistTextScale(scale: Float?) {
-        val generation = textSaveGeneration.incrementAndGet()
+        val generation = textSaveGeneration.addAndFetch(1L)
         viewModelScope.launch(Dispatchers.Default) {
             textSaveMutex.withLock {
-                if (generation != textSaveGeneration.get()) return@withLock
+                if (generation != textSaveGeneration.load()) return@withLock
                 try {
                     repository.saveUserTextScale(scale)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
-                    if (generation == textSaveGeneration.get()) {
+                    if (generation == textSaveGeneration.load()) {
                         _textScaleState.update { state -> state.copy(saveFailed = true) }
                     }
                 }
@@ -132,16 +134,16 @@ class SettingsViewModel(
 
     /** Serializes UI-scale writes and suppresses failures from superseded requests. */
     private fun persistUiScale(scale: Float?) {
-        val generation = uiSaveGeneration.incrementAndGet()
+        val generation = uiSaveGeneration.addAndFetch(1L)
         viewModelScope.launch(Dispatchers.Default) {
             uiSaveMutex.withLock {
-                if (generation != uiSaveGeneration.get()) return@withLock
+                if (generation != uiSaveGeneration.load()) return@withLock
                 try {
                     repository.saveUserUiScale(scale)
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
-                    if (generation == uiSaveGeneration.get()) {
+                    if (generation == uiSaveGeneration.load()) {
                         _uiScaleState.update { state -> state.copy(saveFailed = true) }
                     }
                 }

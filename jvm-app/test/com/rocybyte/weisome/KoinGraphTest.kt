@@ -3,7 +3,7 @@ package com.rocybyte.weisome
 import com.rocybyte.weisome.di.platformDataModule
 import com.rocybyte.weisome.di.uiModule
 import com.rocybyte.weisome.repository.article.ArticleLayoutRepo
-import com.rocybyte.weisome.repository.article.WechatArticleRepository
+import com.rocybyte.weisome.repository.article.WechatArticleRepo
 import com.rocybyte.weisome.repository.code.CodeHighlightRepo
 import com.rocybyte.weisome.repository.settings.DisplaySettingsRepo
 import com.rocybyte.weisome.repository.window.WindowStateRepo
@@ -23,7 +23,7 @@ class KoinGraphTest {
         val application = startKoin { modules(uiModule, platformDataModule) }
 
         try {
-            assertNotNull(application.koin.get<WechatArticleRepository>())
+            assertNotNull(application.koin.get<WechatArticleRepo>())
             assertNotNull(application.koin.get<ArticleLayoutStore>())
             assertNotNull(application.koin.get<ArticleLayoutRepo>())
             assertNotNull(application.koin.get<DisplaySettingsStore>())

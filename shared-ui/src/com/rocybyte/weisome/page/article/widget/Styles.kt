@@ -1,9 +1,12 @@
+@file:OptIn(org.jetbrains.compose.resources.ExperimentalResourceApi::class)
+
 package com.rocybyte.weisome.page.article.widget
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asComposeImageBitmap
+import kotlin.io.encoding.Base64
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -14,9 +17,6 @@ import com.rocybyte.weisome.article.CodeTheme
 import com.rocybyte.weisome.article.MarkdownThemeId
 import com.rocybyte.weisome.article.MarkdownInline
 import com.rocybyte.weisome.article.SmartBlueHeadingLogoPngBase64
-import java.util.Base64
-import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.Image
 
 /** Typography and decoration spec for one heading level. */
 internal data class HeadingSpec(
@@ -454,8 +454,7 @@ internal val SmartBluePreviewStyles = MarkdownPreviewStyles(
     h1HasPrefix = false,
     h1Centered = true,
     headingBorderColor = Color(0xFF135CE0),
-    h1Watermark = Bitmap.makeFromImage(Image.makeFromEncoded(Base64.getDecoder().decode(SmartBlueHeadingLogoPngBase64)))
-        .asComposeImageBitmap(),
+    h1Watermark = Base64.decode(SmartBlueHeadingLogoPngBase64).decodeToImageBitmap(),
     // Unused: no smart-blue heading renders a bottom border.
     headingBottomBorderColor = Color(0xFFDFE2E5),
     bodyFontSize = 15.sp,
@@ -731,8 +730,7 @@ internal val RimPreviewStyles = MarkdownPreviewStyles(
 /** Chocolate's piece icon decoded once for preview headings; null when decoding fails. */
 private val chocolateIcon: ImageBitmap? by lazy {
     runCatching {
-        val encoded = Base64.getDecoder().decode(ChocolateThemeIconPngBase64)
-        Bitmap.makeFromImage(Image.makeFromEncoded(encoded)).asComposeImageBitmap()
+        Base64.decode(ChocolateThemeIconPngBase64).decodeToImageBitmap()
     }.getOrNull()
 }
 

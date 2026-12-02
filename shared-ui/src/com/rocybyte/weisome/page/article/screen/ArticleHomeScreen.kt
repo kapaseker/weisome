@@ -46,6 +46,7 @@ import com.rocybyte.weisome.generated.resources.ic_delete
 import com.rocybyte.weisome.generated.resources.ic_settings
 import com.rocybyte.weisome.generated.resources.settings
 import com.rocybyte.weisome.page.article.biz.ArticleHomeUiState
+import com.rocybyte.weisome.page.article.formatTimestamp
 import com.rocybyte.weisome.page.article.widget.ArticleDeleteDialog
 import com.rocybyte.weisome.page.article.widget.ArticleTitleDialog
 import com.rocybyte.weisome.ui.WeiSomeBorders
@@ -59,9 +60,6 @@ import com.rocybyte.weisome.ui.weiSomeRipple
 import com.rocybyte.weisome.widget.MediumIconButton
 import com.rocybyte.weisome.widget.WeiSomeCircularProgressIndicator
 import com.rocybyte.weisome.widget.WeiSomeText
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -275,9 +273,3 @@ private fun ArticleCard(
         }
     }
 }
-
-/** Formats epoch millis in the system zone as `yyyy-MM-dd HH:mm`. */
-private fun formatTimestamp(epochMillis: Long): String =
-    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
-        .withZone(ZoneId.systemDefault())
-        .format(Instant.ofEpochMilli(epochMillis))

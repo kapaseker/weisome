@@ -8,8 +8,9 @@ import com.rocybyte.weisome.repository.article.ArticleLayoutRepo
 import com.rocybyte.weisome.repository.article.ArticleLayoutRepository
 import com.rocybyte.weisome.repository.article.ArticleRepo
 import com.rocybyte.weisome.repository.article.ArticleRepository
-import com.rocybyte.weisome.repository.article.DesktopWechatArticleRepository
+import com.rocybyte.weisome.repository.article.WechatArticleRepo
 import com.rocybyte.weisome.repository.article.WechatArticleRepository
+import com.rocybyte.weisome.repository.article.writeDesktopHtml
 import com.rocybyte.weisome.repository.code.CodeHighlightRepo
 import com.rocybyte.weisome.repository.code.CodeHighlightRepository
 import com.rocybyte.weisome.repository.settings.DisplaySettingsRepo
@@ -29,7 +30,7 @@ import com.rocybyte.weisome.storage.window.settingsDataStore
 import java.io.File
 import org.koin.dsl.module
 
-actual val platformDataModule = module {
+val platformDataModule = module {
     single<DataStore<Preferences>> { settingsDataStore }
     single<ArticleLayoutStore> { ArticleLayoutStorage(get()) }
     single<ArticleLayoutRepo> { ArticleLayoutRepository(get()) }
@@ -38,7 +39,7 @@ actual val platformDataModule = module {
     single<WindowStateStore> { WindowStateStorage(get()) }
     single<WindowStateRepo> { WindowStateRepository(get()) }
     single<CodeHighlightRepo> { CodeHighlightRepository() }
-    single<WechatArticleRepository> { DesktopWechatArticleRepository(get()) }
+    single<WechatArticleRepo> { WechatArticleRepository(get(), ::writeDesktopHtml) }
     single<WeisomeDatabase> {
         Room.databaseBuilder<WeisomeDatabase>(
             File(System.getProperty("user.home"), ".weisome/articles.db").absolutePath,

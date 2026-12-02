@@ -27,11 +27,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.rocybyte.weisome.generated.resources.Res
 import com.rocybyte.weisome.generated.resources.dialog_cancel
 import com.rocybyte.weisome.generated.resources.dialog_confirm
+import com.rocybyte.weisome.ui.LocalWeiSomeTextStyle
 import com.rocybyte.weisome.ui.WeiSomeBorders
 import com.rocybyte.weisome.ui.WeiSomeColors
 import com.rocybyte.weisome.ui.WeiSomeShapes
@@ -130,7 +131,7 @@ private fun TitleTextField(
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
-        textStyle = WeiSomeTypography.bodyMedium.copy(color = WeiSomeColors.onSurface),
+        textStyle = LocalWeiSomeTextStyle.current.copy(color = WeiSomeColors.onSurface),
         cursorBrush = SolidColor(WeiSomeColors.primary),
         modifier = modifier
             .onFocusChanged { focused = it.isFocused }

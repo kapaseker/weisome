@@ -77,13 +77,18 @@ internal fun WeiSomeText(
     onTextLayout: (TextLayoutResult) -> Unit = {},
     overflow: TextOverflow = TextOverflow.Clip,
 ) {
+    val ambientFont = LocalWeiSomeTextStyle.current.fontFamily
+    val resolvedFont = fontFamily ?: when (style.fontFamily) {
+        null, FontFamily.SansSerif -> ambientFont
+        else -> style.fontFamily
+    }
     val mergedStyle = style.merge(
         TextStyle(
             color = color,
             fontSize = fontSize,
             fontWeight = fontWeight,
             fontStyle = fontStyle,
-            fontFamily = fontFamily,
+            fontFamily = resolvedFont,
             letterSpacing = letterSpacing,
             lineHeight = lineHeight,
         ),

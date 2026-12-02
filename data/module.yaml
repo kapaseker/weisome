@@ -1,18 +1,20 @@
 product:
   type: kmp/lib
-  platforms: [jvm]
+  platforms: [jvm, wasmJs]
 
 dependencies:
   - ../contracts
+  - ../highlights
+
+dependencies@jvm:
   - androidx.datastore:datastore:1.2.1
   - androidx.datastore:datastore-core-okio:1.2.1
   - androidx.datastore:datastore-preferences:1.2.1
   - androidx.room3:room3-runtime:3.0.3
   - androidx.sqlite:sqlite-bundled:2.7.1
-  - ../highlights
   - io.insert-koin:koin-core:4.2.2
 
-settings:
+settings@jvm:
   jvm:
     test:
       # Database tests load the bundled SQLite native library.

@@ -9,9 +9,12 @@ import com.rocybyte.weisome.article.MarkdownDocument
 import com.rocybyte.weisome.article.MarkdownThemeId
 import com.rocybyte.weisome.repository.article.ArticleLayoutRepo
 import com.rocybyte.weisome.repository.article.ArticleRepo
-import com.rocybyte.weisome.repository.article.WechatArticleRepository
+import com.rocybyte.weisome.repository.article.WechatArticleRepo
 import kotlinx.coroutines.CancellationException
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -22,6 +25,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class WechatArticleUiState(
     val title: String = "",
@@ -39,8 +44,9 @@ data class ArticleLayoutUiState(
 )
 
 /** 文章编辑页的 ViewModel:加载草稿、维护标题/正文/预览,并按固定周期自动保存。 */
+@OptIn(ExperimentalTime::class)
 class WechatArticleViewModel(
-    private val repository: WechatArticleRepository,
+    private val repository: WechatArticleRepo,
     private val layoutRepository: ArticleLayoutRepo,
     private val articleRepository: ArticleRepo,
     previewMarkdown: String,
@@ -54,10 +60,12 @@ class WechatArticleViewModel(
     private val _layoutState = MutableStateFlow(ArticleLayoutUiState())
     val layoutState: StateFlow<ArticleLayoutUiState> = _layoutState.asStateFlow()
     private var layoutSaveJob: Job? = null
+    private var copyJob: Job? = null
+    private val draftSaveMutex = Mutex()
 
     // ponytail: onCleared 里的最终保存是 fire-and-forget,进程若在写库完成前退出,
     // 最多丢最后一个保存周期内的编辑;桌面常驻进程场景可接受。
-    private val finalSaveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val finalSaveScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var lastSavedTitle: String = ""
     private var lastSavedMarkdown: String = ""
     private var lastSavedCodeTheme: CodeThemeId = CodeThemeId.GITHUB_LIGHT
@@ -71,7 +79,7 @@ class WechatArticleViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                System.err.println("Unable to load article layout: ${error.message}")
+                println("Unable to load article layout: ${error.message}")
                 null
             }
             _layoutState.value = ArticleLayoutUiState(
@@ -128,8 +136,16 @@ class WechatArticleViewModel(
     fun copyAsHtml() {
         val state = _uiState.value
         if (state.markdown.isBlank()) return
-        _uiState.update {
-            it.copy(copySucceeded = repository.copyAsHtml(state.markdown, state.codeTheme, state.markdownTheme))
+        copyJob?.cancel()
+        copyJob = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val succeeded = repository.copyAsHtml(state.markdown, state.codeTheme, state.markdownTheme)
+            _uiState.update {
+                if (it.markdown == state.markdown && it.codeTheme == state.codeTheme && it.markdownTheme == state.markdownTheme) {
+                    it.copy(copySucceeded = succeeded)
+                } else {
+                    it
+                }
+            }
         }
     }
 
@@ -150,11 +166,17 @@ class WechatArticleViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                System.err.println("Unable to save article layout: ${error.message}")
+                println("Unable to save article layout: ${error.message}")
             }
         }
     }
 
+    /** Persists pending edits before returning to the article list. */
+    suspend fun flushDraft() {
+        saveIfDirty()
+    }
+
+    /** Attempts a final draft save when navigation disposes the editor. */
     override fun onCleared() {
         finalSaveScope.launch { saveIfDirty() }
     }
@@ -166,11 +188,11 @@ class WechatArticleViewModel(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            System.err.println("Unable to load article: ${error.message}")
+            println("Unable to load article: ${error.message}")
             null
         }
         if (article == null) {
-            createdAt = System.currentTimeMillis()
+            createdAt = Clock.System.now().toEpochMilliseconds()
             _uiState.update { it.copy(isArticleLoaded = true) }
             return
         }
@@ -192,12 +214,13 @@ class WechatArticleViewModel(
     }
 
     /** 标题、正文或主题相对上次保存有变化时写入数据库,并刷新已保存基线;失败仅打印,等待下个周期重试。 */
-    private suspend fun saveIfDirty() {
+    private suspend fun saveIfDirty() = draftSaveMutex.withLock {
         val state = _uiState.value
+        if (!state.isArticleLoaded) return@withLock
         if (state.title == lastSavedTitle && state.markdown == lastSavedMarkdown &&
             state.codeTheme == lastSavedCodeTheme && state.markdownTheme == lastSavedMarkdownTheme
         ) {
-            return
+            return@withLock
         }
         try {
             articleRepository.save(
@@ -206,7 +229,7 @@ class WechatArticleViewModel(
                     title = state.title,
                     markdown = state.markdown,
                     createdAt = createdAt,
-                    updatedAt = System.currentTimeMillis(),
+                    updatedAt = Clock.System.now().toEpochMilliseconds(),
                     codeTheme = state.codeTheme,
                     markdownTheme = state.markdownTheme,
                 ),
@@ -218,7 +241,7 @@ class WechatArticleViewModel(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            System.err.println("Unable to save article draft: ${error.message}")
+            println("Unable to save article draft: ${error.message}")
         }
     }
 }

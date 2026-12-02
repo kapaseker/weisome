@@ -43,7 +43,7 @@ class ArticleHomeViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                System.err.println("Unable to delete article: ${error.message}")
+                println("Unable to delete article: ${error.message}")
             }
         }
     }
@@ -61,7 +61,7 @@ class ArticleHomeViewModel(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            System.err.println("Unable to load articles: ${error.message}")
+            println("Unable to load articles: ${error.message}")
             _uiState.update { it.copy(isLoaded = true) }
         }
     }

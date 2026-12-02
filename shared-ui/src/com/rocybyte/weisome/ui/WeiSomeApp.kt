@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -45,9 +46,9 @@ private val navigationStateConfiguration = SavedStateConfiguration {
     }
 }
 
-/** Renders the root content of the WeiSome desktop application. */
+/** Renders WeiSome with an optional platform-provided sans font family. */
 @Composable
-fun WeiSomeApp() {
+fun WeiSomeApp(fontFamily: FontFamily = FontFamily.SansSerif) {
     val settingsViewModel = koinViewModel<SettingsViewModel>()
     val textScaleState by settingsViewModel.textScaleState.collectAsState()
     val uiScaleState by settingsViewModel.uiScaleState.collectAsState()
@@ -67,7 +68,7 @@ fun WeiSomeApp() {
     val textScale = selectedTextScale(systemDensity.density, textScaleState.userScale)
     val uiScale = selectedUiScale(uiScaleState.userScale)
 
-    WeiSomeTheme(textScale = textScale, uiScale = uiScale) {
+    WeiSomeTheme(textScale = textScale, uiScale = uiScale, fontFamily = fontFamily) {
         val snackbarState = remember { WeiSomeSnackbarState() }
         CompositionLocalProvider(LocalWeiSomeSnackbar provides snackbarState) {
             Box(modifier = Modifier.fillMaxSize().background(WeiSomeColors.background)) {

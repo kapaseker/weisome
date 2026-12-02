@@ -10,7 +10,7 @@ import dev.snipme.highlights.model.ColorHighlight
 import dev.snipme.highlights.model.SyntaxLanguage
 import dev.snipme.highlights.model.SyntaxTheme
 
-internal class CodeHighlightRepository : CodeHighlightRepo {
+class CodeHighlightRepository : CodeHighlightRepo {
     /** Highlights source code and collapses third-party results into stable renderer spans. */
     override fun highlight(language: CodeLanguage, code: String, theme: CodeThemeId): List<CodeHighlightSpan> {
         if (code.isEmpty()) return emptyList()

@@ -3,6 +3,7 @@ package dev.snipme.highlights.internal
 import dev.snipme.highlights.Highlights
 import dev.snipme.highlights.HighlightsResultListener
 import dev.snipme.highlights.model.CodeHighlight
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -149,45 +150,28 @@ class HighlightsCancellationTest {
     }
 
     @Test
-    fun `returns immediately result from second invocation`() = runTest {
-        val default = Highlights.default().apply {
-            setCode(longJavaCode)
-        }
+    /** Verifies that a second request cancels an analysis that has already started. */
+    fun `a second request cancels the first and completes`() = runTest {
+        val highlights = Highlights.default().apply { setCode(longJavaCode) }
+        val firstCancelled = CompletableDeferred<Unit>()
+        val secondSucceeded = CompletableDeferred<Unit>()
 
-        var cancelled = false
-        var succeeded = false
-
-        val job1 = launch {
-            suspendCancellableCoroutine { c ->
+        invokeHighlightsRequest(
+            highlights,
+            onStart = {
                 invokeHighlightsRequest(
-                    default,
-                    onStart = {},
-                    onCancel = { cancelled = true; c.resume(Unit) },
-                    onSuccess = { succeeded = false; c.resume(Unit) },
+                    highlights,
+                    onSuccess = { secondSucceeded.complete(Unit) },
+                    onError = { secondSucceeded.completeExceptionally(it) },
                 )
-            }
-        }
+            },
+            onCancel = { firstCancelled.complete(Unit) },
+            onSuccess = { firstCancelled.completeExceptionally(AssertionError("First analysis completed")) },
+            onError = { firstCancelled.completeExceptionally(it) },
+        )
 
-        val job2 = launch {
-            suspendCancellableCoroutine { c ->
-                invokeHighlightsRequest(
-                    default,
-                    onStart = {},
-                    onCancel = { c.resume(Unit) },
-                    onSuccess = { succeeded = true; c.resume(Unit) },
-                )
-            }
-        }
-
-        job1.join()
-        job2.join()
-        // Local deviation from upstream: the original assertion compared wall-clock times
-        // (time1 < time2), which only holds when the first analysis has not started before
-        // cancellation. Cancellation is cooperative (ensureActive between analysis stages),
-        // so on fast machines both requests run the full analysis and the timing comparison
-        // becomes a coin flip. Assert the behavioral contract instead: the first request is
-        // cancelled by the second one, and the second one completes successfully.
-        assertTrue { cancelled && succeeded }
+        firstCancelled.await()
+        secondSucceeded.await()
     }
 }
 

@@ -36,6 +36,7 @@ import com.rocybyte.weisome.ui.WeiSomeBorders
 import com.rocybyte.weisome.ui.WeiSomeColors
 import com.rocybyte.weisome.ui.WeiSomeShapes
 import com.rocybyte.weisome.ui.WeiSomeSpacing
+import com.rocybyte.weisome.ui.LocalWeiSomeTextStyle
 import com.rocybyte.weisome.ui.WeiSomeTypography
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -163,7 +164,7 @@ internal fun applyLineIndent(value: TextFieldValue, indent: Boolean): TextFieldV
     }
     val builder = StringBuilder(text)
     for (line in affected.reversed()) {
-        if (removals[line] > 0) builder.delete(starts[line], starts[line] + removals[line])
+        if (removals[line] > 0) builder.deleteRange(starts[line], starts[line] + removals[line])
     }
     val newText = builder.toString()
     fun mapOffset(offset: Int): Int {
@@ -465,7 +466,7 @@ internal fun WeiSomeTextField(
             .then(
                 if (scrollState != null) Modifier.verticalScroll(scrollState) else Modifier,
             ),
-        textStyle = WeiSomeTypography.bodyMedium.copy(color = WeiSomeColors.onSurface),
+        textStyle = LocalWeiSomeTextStyle.current.copy(color = WeiSomeColors.onSurface),
         cursorBrush = SolidColor(WeiSomeColors.primary),
         minLines = minLines,
         onTextLayout = {

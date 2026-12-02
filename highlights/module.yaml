@@ -1,6 +1,6 @@
 product:
   type: kmp/lib
-  platforms: [jvm]
+  platforms: [jvm, wasmJs]
 
 dependencies:
   - org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0

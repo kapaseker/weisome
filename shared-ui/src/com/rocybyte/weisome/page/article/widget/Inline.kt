@@ -24,11 +24,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import com.rocybyte.weisome.page.article.loadNetworkImage
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.Placeholder
@@ -48,10 +48,6 @@ import androidx.compose.ui.graphics.vector.PathParser
 import com.rocybyte.weisome.article.MarkdownInline
 import com.rocybyte.weisome.ui.LocalWeiSomeTextStyle
 import com.rocybyte.weisome.widget.WeiSomeText
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.jetbrains.skia.Image
-import java.net.URI
 
 /** Renders inline Markdown with the active theme's code labels, links, deletions, and images. */
 @Composable
@@ -307,14 +303,6 @@ private fun LinkIcon(modifier: Modifier = Modifier, color: Color) {
             }
         }
     }
-}
-
-/** Downloads and decodes an image URL into a Compose bitmap on the IO dispatcher. */
-internal suspend fun loadNetworkImage(url: String): ImageBitmap? = withContext(Dispatchers.IO) {
-    runCatching {
-        val bytes = URI(url).toURL().openStream().use { it.readBytes() }
-        Image.makeFromEncoded(bytes).toComposeImageBitmap()
-    }.getOrNull()
 }
 
 /**

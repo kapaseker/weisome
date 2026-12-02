@@ -1,0 +1,16 @@
+product: wasm-js/app
+
+dependencies:
+  - ../contracts
+  - ../data
+  - ../shared-ui
+  - $compose.components.resources
+  - org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0
+  - io.insert-koin:koin-core:4.2.2
+  - org.jetbrains.kotlinx:kotlinx-browser:0.5.0
+
+settings:
+  compose:
+    enabled: true
+    resources:
+      packageName: com.rocybyte.weisome.preview.resources

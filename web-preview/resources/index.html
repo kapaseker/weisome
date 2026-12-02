@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>WeSome</title>
+    <link rel="icon" href="composeResources/com.rocybyte.weisome.generated.resources/drawable/ic_app.png">
+    <link rel="stylesheet" href="preview.css">
+    <script type="module" src="window-preview.mjs"></script>
+    {{kotlin.scripts}}
+</head>
+<body>
+    <header class="window-bar" aria-label="预览窗口">
+        <span class="window-title">WeiSome</span>
+        <label>窗口尺寸
+            <select id="window-size">
+                <option value="760x540">760 × 540</option>
+                <option value="1080x720">1080 × 720</option>
+                <option value="1280x720" selected>1280 × 720</option>
+                <option value="1280x800">1280 × 800</option>
+            </select>
+        </label>
+        <button id="minimize" type="button">最小化</button>
+        <button id="maximize" type="button" aria-pressed="false">最大化</button>
+        <button id="close" type="button">关闭</button>
+    </header>
+    <main class="stage" aria-label="WeiSome 应用">
+        <div id="app" class="app"></div>
+        <div id="closed" class="closed" hidden>应用窗口已关闭</div>
+    </main>
+    <footer class="desktop-footer">
+        <nav class="dock" aria-label="预览 Dock">
+            <button class="dock-button" id="restore" type="button" aria-label="打开 WeiSome" title="打开 WeiSome">
+                <img class="app-icon" alt="" src="composeResources/com.rocybyte.weisome.generated.resources/drawable/ic_app.png">
+            </button>
+            <button class="dock-button" id="toggle-test-data" type="button" aria-label="测试数据" title="测试数据"
+                    aria-expanded="false" aria-controls="test-data">
+                <img alt="" src="composeResources/com.rocybyte.weisome.generated.resources/drawable/ic_settings.svg">
+            </button>
+        </nav>
+        <section class="test-data" id="test-data" aria-labelledby="test-data-title" hidden>
+            <fieldset id="controls" disabled>
+                <legend id="test-data-title">测试数据</legend>
+                <div class="controls">
+                    <div class="group">
+                        <label>文章数据
+                            <select id="articles">
+                                <option value="NORMAL" selected>普通文章</option>
+                                <option value="EMPTY">空列表</option>
+                                <option value="FORMATTING">排版样例</option>
+                            </select>
+                        </label>
+                        <button id="apply-articles" type="button">载入</button>
+                    </div>
+                    <div class="group">
+                        <label>初始布局
+                            <select id="layout">
+                                <option value="SPLIT" selected>左右分栏</option>
+                                <option value="EDITOR_ONLY">仅编辑</option>
+                                <option value="PREVIEW_ONLY">仅预览</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="group">
+                        <label>文字缩放
+                            <select id="text-scale">
+                                <option value="" selected>默认</option>
+                                <option value="0.8">80%</option>
+                                <option value="1.2">120%</option>
+                                <option value="1.5">150%</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="group">
+                        <label>界面缩放
+                            <select id="ui-scale">
+                                <option value="" selected>默认</option>
+                                <option value="0.8">80%</option>
+                                <option value="1.2">120%</option>
+                                <option value="1.5">150%</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="group">
+                        <label>复制结果
+                            <select id="copy-result">
+                                <option value="real" selected>浏览器剪贴板</option>
+                                <option value="failure">模拟失败</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+            </fieldset>
+        </section>
+    </footer>
+</body>
+</html>

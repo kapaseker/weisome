@@ -8,7 +8,7 @@ import com.rocybyte.weisome.article.MarkdownDocument
 import com.rocybyte.weisome.article.MarkdownThemeId
 import com.rocybyte.weisome.repository.article.ArticleLayoutRepo
 import com.rocybyte.weisome.repository.article.ArticleRepo
-import com.rocybyte.weisome.repository.article.WechatArticleRepository
+import com.rocybyte.weisome.repository.article.WechatArticleRepo
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -25,7 +25,7 @@ class WechatArticleViewModelTest {
     @Test
     /** Verifies source edits refresh preview state and clear the previous copy result. */
     fun `updates the preview and clears copy status when markdown changes`() {
-        val repository = FakeWechatArticleRepository()
+        val repository = FakeWechatArticleRepo()
         val viewModel = editorViewModel(repository)
 
         viewModel.copyAsHtml()
@@ -39,7 +39,7 @@ class WechatArticleViewModelTest {
     @Test
     /** Verifies blank content is ignored and non-blank content reaches the repository. */
     fun `copies only non-blank markdown through the repository`() {
-        val repository = FakeWechatArticleRepository(copyResult = false)
+        val repository = FakeWechatArticleRepo(copyResult = false)
         val viewModel = editorViewModel(repository)
 
         viewModel.copyAsHtml()
@@ -126,7 +126,7 @@ class WechatArticleViewModelTest {
     fun `auto save persists markdown changes`() = runBlocking {
         val articleRepo = FakeEditorArticleRepo()
         val viewModel = WechatArticleViewModel(
-            FakeWechatArticleRepository(), FakeArticleLayoutRepo(), articleRepo,
+            FakeWechatArticleRepo(), FakeArticleLayoutRepo(), articleRepo,
             "Welcome", "a1", autoSaveIntervalMillis = 10,
         )
         withTimeout(1_000) { viewModel.uiState.first { it.isArticleLoaded } }
@@ -145,7 +145,7 @@ class WechatArticleViewModelTest {
     fun `auto save persists title changes`() = runBlocking {
         val articleRepo = FakeEditorArticleRepo()
         val viewModel = WechatArticleViewModel(
-            FakeWechatArticleRepository(), FakeArticleLayoutRepo(), articleRepo,
+            FakeWechatArticleRepo(), FakeArticleLayoutRepo(), articleRepo,
             "Welcome", "a1", autoSaveIntervalMillis = 10,
         )
         withTimeout(1_000) { viewModel.uiState.first { it.isArticleLoaded } }
@@ -163,7 +163,7 @@ class WechatArticleViewModelTest {
             stored = Article(id = "a1", title = "t", markdown = "# base", createdAt = 0, updatedAt = 0, codeTheme = CodeThemeId.GITHUB_LIGHT, markdownTheme = MarkdownThemeId.GITHUB),
         )
         val viewModel = WechatArticleViewModel(
-            FakeWechatArticleRepository(), FakeArticleLayoutRepo(), articleRepo,
+            FakeWechatArticleRepo(), FakeArticleLayoutRepo(), articleRepo,
             "Welcome", "a1", autoSaveIntervalMillis = 10,
         )
         withTimeout(1_000) { viewModel.uiState.first { it.isArticleLoaded } }
@@ -174,11 +174,27 @@ class WechatArticleViewModelTest {
     }
 
     @Test
+    /** Verifies returning to the article list can observe edits without waiting for autosave. */
+    fun `flushDraft persists edits before navigation continues`() = runBlocking {
+        val articleRepo = FakeEditorArticleRepo()
+        val viewModel = WechatArticleViewModel(
+            FakeWechatArticleRepo(), FakeArticleLayoutRepo(), articleRepo,
+            "Welcome", "a1", autoSaveIntervalMillis = 60_000,
+        )
+        withTimeout(1_000) { viewModel.uiState.first { it.isArticleLoaded } }
+
+        viewModel.onMarkdownChanged("# before exit")
+        viewModel.flushDraft()
+
+        assertEquals("# before exit", articleRepo.saved.single().markdown)
+    }
+
+    @Test
     /** Verifies onCleared performs one final fire-and-forget save for unsaved edits. */
     fun `onCleared flushes unsaved changes`() = runBlocking {
         val articleRepo = FakeEditorArticleRepo()
         val viewModel = WechatArticleViewModel(
-            FakeWechatArticleRepository(), FakeArticleLayoutRepo(), articleRepo,
+            FakeWechatArticleRepo(), FakeArticleLayoutRepo(), articleRepo,
             "Welcome", "a1", autoSaveIntervalMillis = 60_000,
         )
         withTimeout(1_000) { viewModel.uiState.first { it.isArticleLoaded } }
@@ -197,7 +213,7 @@ class WechatArticleViewModelTest {
     @Test
     /** Verifies a stored draft's code theme is restored and used to re-render its preview. */
     fun `restores the persisted code theme with the preview`() = runBlocking {
-        val repository = FakeWechatArticleRepository()
+        val repository = FakeWechatArticleRepo()
         val articleRepo = FakeEditorArticleRepo(
             stored = Article(id = "a1", title = "t", markdown = "# base", createdAt = 0, updatedAt = 0, codeTheme = CodeThemeId.DARCULA, markdownTheme = MarkdownThemeId.HYDROGEN),
         )
@@ -217,7 +233,7 @@ class WechatArticleViewModelTest {
     fun `code theme selection updates preview and persists`() = runBlocking {
         val articleRepo = FakeEditorArticleRepo()
         val viewModel = WechatArticleViewModel(
-            FakeWechatArticleRepository(), FakeArticleLayoutRepo(), articleRepo,
+            FakeWechatArticleRepo(), FakeArticleLayoutRepo(), articleRepo,
             "Welcome", "a1", autoSaveIntervalMillis = 10,
         )
         withTimeout(1_000) { viewModel.uiState.first { it.isArticleLoaded } }
@@ -237,7 +253,7 @@ class WechatArticleViewModelTest {
     fun `markdown theme selection updates state and persists`() = runBlocking {
         val articleRepo = FakeEditorArticleRepo()
         val viewModel = WechatArticleViewModel(
-            FakeWechatArticleRepository(), FakeArticleLayoutRepo(), articleRepo,
+            FakeWechatArticleRepo(), FakeArticleLayoutRepo(), articleRepo,
             "Welcome", "a1", autoSaveIntervalMillis = 10,
         )
         withTimeout(1_000) { viewModel.uiState.first { it.isArticleLoaded } }
@@ -252,13 +268,13 @@ class WechatArticleViewModelTest {
     }
 
     /** Creates an editor ViewModel with the default save interval for copy-related tests. */
-    private fun editorViewModel(repository: WechatArticleRepository): WechatArticleViewModel =
+    private fun editorViewModel(repository: WechatArticleRepo): WechatArticleViewModel =
         WechatArticleViewModel(repository, FakeArticleLayoutRepo(), FakeEditorArticleRepo(), "Welcome", "a1")
 
     /** Creates an article ViewModel and waits for its persisted layout read to finish. */
     private suspend fun loadedViewModel(layoutRepository: ArticleLayoutRepo): WechatArticleViewModel {
         val viewModel = WechatArticleViewModel(
-            FakeWechatArticleRepository(), layoutRepository, FakeEditorArticleRepo(), "Welcome", "a1",
+            FakeWechatArticleRepo(), layoutRepository, FakeEditorArticleRepo(), "Welcome", "a1",
         )
         withTimeout(1_000) {
             viewModel.layoutState.first { state -> state.isLoaded }
@@ -291,9 +307,9 @@ private class FakeArticleLayoutRepo(
     }
 }
 
-private class FakeWechatArticleRepository(
+private class FakeWechatArticleRepo(
     private val copyResult: Boolean = true,
-) : WechatArticleRepository {
+) : WechatArticleRepo {
     var lastPreviewMarkdown = ""
     var lastPreviewTheme: CodeThemeId? = null
     var copyCalled = false
@@ -306,7 +322,7 @@ private class FakeWechatArticleRepository(
     }
 
     /** Records copied Markdown and returns the configured result. */
-    override fun copyAsHtml(markdown: String, codeTheme: CodeThemeId, markdownTheme: MarkdownThemeId): Boolean {
+    override suspend fun copyAsHtml(markdown: String, codeTheme: CodeThemeId, markdownTheme: MarkdownThemeId): Boolean {
         copyCalled = true
         return copyResult
     }

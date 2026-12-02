@@ -4,3 +4,4 @@ modules:
   - highlights
   - jvm-app
   - shared-ui
+  - web-preview

@@ -1,6 +1,5 @@
 package com.rocybyte.weisome.article
 
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -155,7 +154,7 @@ internal fun exportStylesFor(theme: MarkdownThemeId): MarkdownExportStyles = whe
 }
 
 /** Formats a packed RGB value as a six-digit CSS hexadecimal color. */
-internal fun Int.toCssColor(): String = "#%06x".format(this and 0xFFFFFF)
+internal fun Int.toCssColor(): String = "#" + (this and 0xFFFFFF).toString(16).padStart(6, '0')
 
 private const val monospaceFont = "Menlo, Monaco, Consolas, 'Courier New', monospace"
 private const val preferredTextFont = "'Microsoft YaHei'"
@@ -546,7 +545,7 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
         // matches the text; every derived px value rounds to the nearest even integer, and
         // vertical-align: middle mirrors the preview's CenterVertically.
         val unit = heading(level).size.removeSuffix("px").toFloat() / 23f
-        fun evenPx(value: Float): String = "%dpx".format(Locale.ROOT, (value / 2f).roundToInt() * 2)
+        fun evenPx(value: Float): String = "${(value / 2f).roundToInt() * 2}px"
         val box = evenPx(23f * unit)
         val dot = evenPx(15f * unit)
         val yellowLeft = evenPx(8f * unit)

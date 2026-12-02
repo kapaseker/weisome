@@ -35,7 +35,7 @@ class WindowStateViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                System.err.println("Unable to load window state: ${error.message}")
+                println("Unable to load window state: ${error.message}")
                 null
             }
             normalBounds = restoredState?.copy(isMaximized = false)
@@ -98,7 +98,7 @@ class WindowStateViewModel(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            System.err.println("Unable to save window state: ${error.message}")
+            println("Unable to save window state: ${error.message}")
         }
     }
 }
