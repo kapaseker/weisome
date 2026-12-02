@@ -201,13 +201,10 @@ try {
     $staged = New-StagingDir $inputDir $deps
     Write-Output "staged $staged jars into $inputDir"
 
-    # jpackage excludes the --main-jar itself from app.classpath, and its launcher
-    # ignores -classpath in -jar mode; without the main class on the classpath the
-    # packaged app dies with NoClassDefFoundError on the first lambda. Stage the
-    # main jar under an alias so it lands on the classpath, and pass --main-class
-    # explicitly so the cfg gets app.mainclass (verified empirically).
-    $MainJarAlias = 'jvm-app-main.jar'
-    Copy-Item (Join-Path $inputDir $MainJar) (Join-Path $inputDir $MainJarAlias) -Force
+    # The launcher ignores -classpath in -jar mode, and without --main-class the
+    # cfg has no app.mainclass, so the packaged app dies with NoClassDefFoundError
+    # on the first lambda. Passing --main-class makes jpackage write app.mainclass
+    # AND put the main jar on app.classpath (verified empirically).
     $mainClass = Get-MainClass (Join-Path $inputDir $MainJar)
 
     $wix = Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset v3*\bin\candle.exe", "${env:ProgramFiles}\WiX Toolset v3*\bin\candle.exe" -ErrorAction SilentlyContinue |
