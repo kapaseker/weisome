@@ -66,7 +66,7 @@ private fun PlainHeading(
         Modifier.padding(top = if (atDocumentStart) 0.dp else spec.top.dp, bottom = spec.bottom.dp),
     ) {
         if (level == 1) {
-            styles.h1Watermark?.let { watermark ->
+            styles.h1Watermark?.value?.let { watermark ->
                 Image(
                     bitmap = watermark,
                     contentDescription = null,

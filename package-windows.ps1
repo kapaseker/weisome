@@ -5,7 +5,7 @@
 
 .DESCRIPTION
     Builds the JVM modules with the Kotlin Toolchain, stages the module jars and
-    all resolved runtime dependency jars into one directory, then runs jpackage
+    all resolved runtime dependency jars, trains an AOT cache, then runs jpackage
     from the same JDK the toolchain used for compilation.
 
     Output: build/package/out/WeiSome-<version>.msi
@@ -41,10 +41,10 @@ $MainJar = 'jvm-app-jvm.jar'
 # Modules the bundled runtime must contain; jpackage's jdeps scan covers the rest.
 $RuntimeModules = 'java.base,java.desktop,java.logging,java.sql,java.management,jdk.unsupported'
 
-# Reads the app version from jvm-app/module.yaml; the only numeric version key in that file.
+# Reads the publishing version separately from the Compose version.
 function Get-AppVersion {
     $yaml = Get-Content (Join-Path $Root 'jvm-app\module.yaml') -Raw
-    $m = [regex]::Match($yaml, '(?m)^\s*version:\s*(\d+(?:\.\d+){0,2})\s*$')
+    $m = [regex]::Match($yaml, '(?m)^  publishing:\r?\n(?:    #[^\r\n]*\r?\n)*    version:[ \t]*(\d+(?:\.\d+){0,2})[ \t]*\r?$')
     if (-not $m.Success) { throw 'publishing.version not found in jvm-app/module.yaml' }
     return $m.Groups[1].Value
 }
@@ -228,29 +228,55 @@ try {
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
     Remove-Item (Join-Path $outDir "$AppName-$version.msi") -ErrorAction SilentlyContinue
 
-    # Build a custom runtime with a base CDS archive: jpackage's internal jlink
-    # never dumps classes.jsa, so AutoCreateSharedArchive would be a silent no-op.
-    # jlink here + -Xshare:dump gives the launcher a base archive; the dynamic
-    # archive is appended on clean app exit for later launches.
     $rtDir = Join-Path $Root 'build\package\runtime'
     Remove-Item $rtDir -Recurse -Force -ErrorAction SilentlyContinue
     & (Join-Path $JdkHome 'bin\jlink.exe') --add-modules $RuntimeModules --output $rtDir `
         --strip-debug --no-man-pages --no-header-files --compress=zip-6
     if ($LASTEXITCODE -ne 0) { throw "jlink failed (exit $LASTEXITCODE)" }
-    & (Join-Path $rtDir 'bin\java.exe') -Xshare:dump
+    & (Join-Path $rtDir 'bin\java.exe') -Xshare:dump --enable-native-access=ALL-UNNAMED
     if ($LASTEXITCODE -ne 0) { throw "Xshare:dump failed (exit $LASTEXITCODE)" }
     Write-Output "runtime with base CDS: $rtDir"
 
-    & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi --name $AppName --app-version $version `
-        --input $inputDir --main-jar $MainJar --main-class $mainClass `
-        --icon (Join-Path $Root 'jvm-app\assets\ic_app.ico') `
-        --dest $outDir --vendor $Vendor --description $Description `
-        --runtime-image $rtDir `
-        --java-options '--enable-native-access=ALL-UNNAMED' `
-        --java-options '-XX:+AutoCreateSharedArchive' `
-        --java-options '-XX:SharedArchiveFile=$APPDIR\WeiSome.jsa' `
-        --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
-    if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit $LASTEXITCODE)" }
+    $jpackage = Join-Path $JdkHome 'bin\jpackage.exe'
+    $workDir = Join-Path ([IO.Path]::GetTempPath()) "weisome-$([guid]::NewGuid())"
+    New-Item -ItemType Directory -Path $workDir | Out-Null
+    try {
+        & $jpackage --type app-image --name $AppName --app-version $version `
+            --input $inputDir --main-jar $MainJar --main-class $mainClass `
+            --icon (Join-Path $Root 'jvm-app\assets\ic_app.ico') `
+            --dest $workDir --runtime-image $rtDir --java-options '--enable-native-access=ALL-UNNAMED'
+        if ($LASTEXITCODE -ne 0) { throw "jpackage app-image failed (exit $LASTEXITCODE)" }
+
+        $image = Join-Path $workDir $AppName
+        $appDir = Join-Path $image 'app'
+        $trainingHome = Join-Path $workDir 'home'
+        New-Item -ItemType Directory -Path $trainingHome | Out-Null
+        # MSI cabinets store timestamps at two-second resolution, and HotSpot checks JAR timestamps.
+        $jarTimestamp = [datetime]::Today
+        Get-ChildItem -LiteralPath $appDir -Filter '*.jar' -File | ForEach-Object {
+            $_.LastWriteTime = $jarTimestamp
+        }
+        $cache = Join-Path $appDir 'WeiSome.aot'
+        $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $image "$AppName.exe"))
+        $start.Environment['JAVA_TOOL_OPTIONS'] = "`"-Duser.home=$trainingHome`" -Dweisome.startup.training=true `"-XX:AOTCacheOutput=$cache`""
+        $training = [Diagnostics.Process]::Start($start)
+        try {
+            if (-not $training.WaitForExit(90000)) {
+                $training.Kill($true)
+                throw 'AOT training timed out'
+            }
+            if ($training.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $cache) -or (Get-Item -LiteralPath $cache).Length -eq 0) {
+                throw "AOT training failed (exit $($training.ExitCode))"
+            }
+        } finally { $training.Dispose() }
+
+        $cfg = Join-Path $appDir "$AppName.cfg"
+        Add-Content -LiteralPath $cfg -Encoding utf8 -Value 'java-options=-XX:AOTCache=$APPDIR\WeiSome.aot'
+        & $jpackage --type msi --name $AppName --app-version $version `
+            --app-image $image --dest $outDir --vendor $Vendor --description $Description `
+            --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
+        if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit $LASTEXITCODE)" }
+    } finally { Remove-Item -LiteralPath $workDir -Recurse -Force }
 
     $msi = Get-Item (Join-Path $outDir "$AppName-$version.msi")
     Write-Output ("artifact: {0} ({1:N1} MB)" -f $msi.FullName, ($msi.Length / 1MB))

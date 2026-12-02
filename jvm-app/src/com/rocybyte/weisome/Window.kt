@@ -32,6 +32,7 @@ import com.rocybyte.weisome.window.biz.WindowObservation
 import com.rocybyte.weisome.window.biz.WindowStateViewModel
 import java.awt.Dimension
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -117,6 +118,12 @@ private fun ApplicationScope.WeiSomeWindow(
             onDispose {}
         }
         WeiSomeApp()
+        if (java.lang.Boolean.getBoolean("weisome.startup.training")) {
+            LaunchedEffect(Unit) {
+                delay(3_000)
+                exitApplication()
+            }
+        }
     }
 }
 

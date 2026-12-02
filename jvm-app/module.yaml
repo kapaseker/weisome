@@ -12,6 +12,7 @@ dependencies:
 settings:
   compose:
     enabled: true
+    version: 1.13.0
   jvm:
     test:
       # The bundled SQLite driver loads a native library in the test JVM.

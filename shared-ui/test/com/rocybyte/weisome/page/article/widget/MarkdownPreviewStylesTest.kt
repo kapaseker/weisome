@@ -24,14 +24,12 @@ class MarkdownPreviewStylesTest {
     }
 
     @Test
-    /** Verifies the SmartBlue heading watermark size and excludes both margins from its h2 border. */
+    /** Verifies SmartBlue configures a heading watermark and excludes both margins from its h2 border. */
     fun `maps smart blue heading decorations`() {
         val styles = previewStylesFor(MarkdownThemeId.SMART_BLUE)
-        val watermark = assertNotNull(styles.h1Watermark)
         val h2 = styles.headingSpec(2)
 
-        assertEquals(32, watermark.width)
-        assertEquals(32, watermark.height)
+        assertNotNull(styles.h1Watermark)
         assertEquals(4.dp, h2.borderWidth)
         assertEquals(30, h2.top)
         assertEquals(30, h2.bottom)

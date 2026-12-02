@@ -12,5 +12,6 @@ dependencies:
 settings:
   compose:
     enabled: true
+    version: 1.13.0
     resources:
       packageName: com.rocybyte.weisome.preview.resources

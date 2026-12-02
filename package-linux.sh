@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Packages WeiSome into a Linux .deb installer using jpackage. Mirrors package-windows.ps1:
 # builds the JVM modules with the Kotlin Toolchain, stages the module jars and all resolved
-# runtime dependency jars, builds a jlink runtime with a base CDS archive, then runs jpackage
+# runtime dependency jars, packages the installer with jpackage, and adds a prebuilt AOT cache
 # from the same JDK the toolchain used for compilation.
 #
 # Output: build/package/out/*.deb
@@ -10,6 +10,7 @@
 # Environment overrides:
 #   JDK_HOME   JDK (>= 25) with jpackage; defaults to the toolchain-provisioned JDK.
 #   CACHE_DIR  Maven cache populated by the toolchain, used to collect dependency jars.
+# Headless build hosts need xvfb-run and xauth for the training launch.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -22,9 +23,8 @@ MainJar='jvm-app-jvm.jar'
 RuntimeModules='java.base,java.desktop,java.logging,java.sql,java.management,jdk.unsupported'
 CacheDir="${CACHE_DIR:-$HOME/.cache/JetBrains/Kotlin/.m2.cache}"
 
-# Reads the app version from jvm-app/module.yaml; the only numeric version key in that file.
-version=$(sed -nE 's/^[[:space:]]*version:[[:space:]]*([0-9]+(\.[0-9]+){0,2})[[:space:]]*$/\1/p' \
-    jvm-app/module.yaml | tail -n1)
+# Reads the publishing version separately from the Compose version.
+version=$(sed -nE '/^  publishing:/,$s/^    version:[[:space:]]*([0-9]+(\.[0-9]+){0,2})[[:space:]]*$/\1/p' jvm-app/module.yaml)
 [ -n "$version" ] || { echo "publishing.version not found in jvm-app/module.yaml" >&2; exit 1; }
 echo "version: $version"
 
@@ -134,8 +134,6 @@ main_class=$(unzip -p "$InputDir/$MainJar" META-INF/MANIFEST.MF | tr -d '\r' \
     | sed -nE 's/^Main-Class:[[:space:]]*(\S+)[[:space:]]*$/\1/p' | head -n1)
 [ -n "$main_class" ] || { echo "Main-Class not found in $MainJar manifest" >&2; exit 1; }
 
-# Build a custom runtime with a base CDS archive: jpackage's internal jlink never dumps
-# classes.jsa, so AutoCreateSharedArchive would be a silent no-op.
 rtDir='build/package/runtime'
 rm -rf "$rtDir"
 "$jdk/bin/jlink" --add-modules "$RuntimeModules" --output "$rtDir" \
@@ -143,8 +141,6 @@ rm -rf "$rtDir"
 # Dump with the same --enable-native-access the launcher passes, otherwise the archive
 # property mismatches and CDS silently disables optimized module handling at runtime.
 "$rtDir/bin/java" -Xshare:dump --enable-native-access=ALL-UNNAMED
-echo "runtime with base CDS: $rtDir"
-
 outDir='build/package/out'
 mkdir -p "$outDir"
 rm -f "$outDir"/*.deb
@@ -154,18 +150,28 @@ rm -f "$outDir"/*.deb
     --icon jvm-app/assets/ic_app.png \
     --dest "$outDir" --vendor "$Vendor" --description "$Description" \
     --runtime-image "$rtDir" --linux-shortcut \
-    --java-options '--enable-native-access=ALL-UNNAMED' \
-    --java-options '-XX:+AutoCreateSharedArchive' \
-    --java-options '-XX:SharedArchiveFile=$APPDIR/WeiSome.jsa'
+    --java-options '--enable-native-access=ALL-UNNAMED'
 
 deb=$(ls -t "$outDir"/*.deb | head -n1)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+dpkg-deb -R "$deb" "$tmp/package"
+
+# Train after jpackage so the cached JAR timestamps match the installed files.
+image="$tmp/package/opt/weisome"
+mkdir "$tmp/home"
+display=()
+if [ -z "${DISPLAY:-}" ]; then
+    display=(xvfb-run -a)
+fi
+JAVA_TOOL_OPTIONS="-Duser.home=$tmp/home -Dweisome.startup.training=true -XX:AOTCacheOutput=$image/lib/app/WeiSome.aot" \
+    timeout -k 5s 90s "${display[@]}" "$image/bin/$AppName"
+test -s "$image/lib/app/WeiSome.aot"
+printf '%s\n' 'java-options=-XX:AOTCache=$APPDIR/WeiSome.aot' >> "$image/lib/app/$AppName.cfg"
 
 # jpackage localizes the placeholder desktop Categories by locale ("Unknown"/"未知"), which is
 # not a valid freedesktop category; pin it to real ones.
-tmp=$(mktemp -d)
-dpkg-deb -R "$deb" "$tmp"
-sed -i 's/^Categories=.*/Categories=Utility;TextEditor;/' "$tmp/opt/weisome/lib/weisome-WeiSome.desktop"
-dpkg-deb -b "$tmp" "$deb" >/dev/null
-rm -rf "$tmp"
+sed -i 's/^Categories=.*/Categories=Utility;TextEditor;/' "$image/lib/weisome-WeiSome.desktop"
+dpkg-deb -b "$tmp/package" "$deb" >/dev/null
 
 echo "artifact: $deb ($(du -h "$deb" | cut -f1))"

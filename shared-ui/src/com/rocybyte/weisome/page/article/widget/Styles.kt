@@ -138,10 +138,10 @@ internal data class MarkdownPreviewStyles(
     val h1AccentBar: Boolean = false,
     val h2AccentDots: Boolean = false,
     /** Optional decorative bitmap rendered before h1/h2 text (chocolate's piece icon). */
-    val h1Icon: ImageBitmap? = null,
-    val h2Icon: ImageBitmap? = null,
+    val h1Icon: Lazy<ImageBitmap?>? = null,
+    val h2Icon: Lazy<ImageBitmap?>? = null,
     /** Watermark centered above the level-one heading. */
-    val h1Watermark: ImageBitmap? = null,
+    val h1Watermark: Lazy<ImageBitmap>? = null,
     val quoteBorderWidth: Dp = 4.dp,
     val quoteCornerRadius: Dp = 0.dp,
     val quoteShadowElevation: Dp = 0.dp,
@@ -236,8 +236,8 @@ internal data class MarkdownPreviewStyles(
 
     /** Returns the decorative bitmap rendered before h1/h2 text, or null for other levels. */
     fun iconFor(level: Int): ImageBitmap? = when (level) {
-        1 -> h1Icon
-        2 -> h2Icon
+        1 -> h1Icon?.value
+        2 -> h2Icon?.value
         else -> null
     }
 }
@@ -454,7 +454,7 @@ internal val SmartBluePreviewStyles = MarkdownPreviewStyles(
     h1HasPrefix = false,
     h1Centered = true,
     headingBorderColor = Color(0xFF135CE0),
-    h1Watermark = Base64.decode(SmartBlueHeadingLogoPngBase64).decodeToImageBitmap(),
+    h1Watermark = lazy { Base64.decode(SmartBlueHeadingLogoPngBase64).decodeToImageBitmap() },
     // Unused: no smart-blue heading renders a bottom border.
     headingBottomBorderColor = Color(0xFFDFE2E5),
     bodyFontSize = 15.sp,
@@ -728,7 +728,7 @@ internal val RimPreviewStyles = MarkdownPreviewStyles(
 )
 
 /** Chocolate's piece icon decoded once for preview headings; null when decoding fails. */
-private val chocolateIcon: ImageBitmap? by lazy {
+private val chocolateIcon = lazy {
     runCatching {
         Base64.decode(ChocolateThemeIconPngBase64).decodeToImageBitmap()
     }.getOrNull()
