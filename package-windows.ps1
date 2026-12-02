@@ -201,6 +201,15 @@ try {
     $staged = New-StagingDir $inputDir $deps
     Write-Output "staged $staged jars into $inputDir"
 
+    # jpackage excludes the --main-jar itself from app.classpath, and its launcher
+    # ignores -classpath in -jar mode; without the main class on the classpath the
+    # packaged app dies with NoClassDefFoundError on the first lambda. Stage the
+    # main jar under an alias so it lands on the classpath, and pass --main-class
+    # explicitly so the cfg gets app.mainclass (verified empirically).
+    $MainJarAlias = 'jvm-app-main.jar'
+    Copy-Item (Join-Path $inputDir $MainJar) (Join-Path $inputDir $MainJarAlias) -Force
+    $mainClass = Get-MainClass (Join-Path $inputDir $MainJar)
+
     $wix = Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset v3*\bin\candle.exe", "${env:ProgramFiles}\WiX Toolset v3*\bin\candle.exe" -ErrorAction SilentlyContinue |
         Select-Object -First 1
     if (-not $wix) { throw 'WiX Toolset 3.x not found; required to build msi (see .github/workflows/release.yml install step)' }
@@ -211,39 +220,14 @@ try {
     New-Item -ItemType Directory -Force -Path $outDir | Out-Null
     Remove-Item (Join-Path $outDir "$AppName-$version.msi") -ErrorAction SilentlyContinue
 
-    # Build the app-image first, patch the launcher cfg, then wrap it into msi.
-    # Root cause (verified empirically): jpackage writes neither app.mainclass
-    # (unless --main-class is passed) nor the main jar into app.classpath, and its
-    # launcher ignores -classpath in -jar mode. Without the patch the packaged app
-    # fails to see any dependency classes (NoClassDefFoundError on first lambda).
-    $appImageDir = Join-Path $Root 'build\package\appimage'
-    Remove-Item (Join-Path $appImageDir $AppName) -Recurse -Force -ErrorAction SilentlyContinue
-
-    & (Join-Path $JdkHome 'bin\jpackage.exe') --type app-image --name $AppName --app-version $version `
-        --input $inputDir --main-jar $MainJar `
+    & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi --name $AppName --app-version $version `
+        --input $inputDir --main-jar $MainJar --main-class $mainClass `
         --icon (Join-Path $Root 'jvm-app\assets\ic_app.ico') `
-        --dest $appImageDir --vendor $Vendor --description $Description `
+        --dest $outDir --vendor $Vendor --description $Description `
         --add-modules $RuntimeModules `
-        --java-options '--enable-native-access=ALL-UNNAMED'
-    if ($LASTEXITCODE -ne 0) { throw "jpackage app-image failed (exit $LASTEXITCODE)" }
-
-    $cfgPath = Join-Path $appImageDir "$AppName\app\$AppName.cfg"
-    $mainClass = Get-MainClass (Join-Path $inputDir $MainJar)
-    $cfgLines = [System.Collections.Generic.List[string]][System.IO.File]::ReadAllLines($cfgPath)
-    $insertAt = 0
-    for ($i = 0; $i -lt $cfgLines.Count; $i++) {
-        if ($cfgLines[$i] -match '^app\.mainjar=') { $insertAt = $i + 1; break }
-    }
-    $cfgLines.Insert($insertAt, "app.mainclass=$mainClass")
-    $cfgLines.Insert($insertAt + 1, "app.classpath=`$APPDIR\$MainJar")
-    [System.IO.File]::WriteAllLines($cfgPath, $cfgLines, (New-Object System.Text.UTF8Encoding($false)))
-    Write-Output "patched launcher cfg: app.mainclass=$mainClass; main jar added to app.classpath"
-
-    & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi `
-        --app-image (Join-Path $appImageDir $AppName) `
-        --dest $outDir `
+        --java-options '--enable-native-access=ALL-UNNAMED' `
         --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
-    if ($LASTEXITCODE -ne 0) { throw "jpackage msi failed (exit $LASTEXITCODE)" }
+    if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit $LASTEXITCODE)" }
 
     $msi = Get-Item (Join-Path $outDir "$AppName-$version.msi")
     Write-Output ("artifact: {0} ({1:N1} MB)" -f $msi.FullName, ($msi.Length / 1MB))
