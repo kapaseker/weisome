@@ -68,3 +68,42 @@ jobs:
           tag_name: ${{ env.RELEASE_TAG }}
           files: build/package/out/*.msi
           generate_release_notes: true
+
+  linux-deb:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Verify tag matches publishing.version
+        run: |
+          tag="${RELEASE_TAG#v}"
+          v=$(sed -nE 's/^[[:space:]]*version:[[:space:]]*([0-9]+(\.[0-9]+){0,2})[[:space:]]*$/\1/p' jvm-app/module.yaml | tail -n1)
+          [ -n "$v" ] || { echo 'publishing.version not found in jvm-app/module.yaml' >&2; exit 1; }
+          [ "$tag" = "$v" ] || { echo "tag '$RELEASE_TAG' != module.yaml version '$v'" >&2; exit 1; }
+          echo "version: $v"
+
+      - name: Restore Kotlin toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/JetBrains/Kotlin
+          key: kt-linux-${{ hashFiles('kotlin', '**/module.yaml') }}
+          restore-keys: |
+            kt-linux-${{ hashFiles('kotlin') }}
+            kt-linux-
+
+      - name: Check
+        run: ./kotlin check
+
+      - name: Package DEB
+        run: ./package-linux.sh
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: build/package/out/*.deb
+          generate_release_notes: true
