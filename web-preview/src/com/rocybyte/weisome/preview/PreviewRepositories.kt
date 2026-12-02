@@ -30,6 +30,7 @@ internal class PreviewArticleRepository(private val sampleImageUrl: String) : Ar
             ArticleSample.NORMAL -> {
                 addArticle("写作清单", ChecklistMarkdown)
                 addArticle("欢迎使用 WeiSome", WelcomeMarkdown)
+                addArticle("Test Theme", themeTestMarkdown(sampleImageUrl))
             }
             ArticleSample.FORMATTING -> addArticle("Markdown 排版样例", formattingMarkdown(sampleImageUrl))
         }
@@ -148,5 +149,64 @@ private fun formattingMarkdown(imageUrl: String): String = """
         val text = "用于测试长代码行的横向滚动、缩进、空格与复制结果。abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
         println(text)
     }
+    ```
+""".trimIndent()
+
+/** Builds a single article for comparing Markdown themes with the same content. */
+private fun themeTestMarkdown(imageUrl: String): String = """
+    # Test Theme
+
+    同一篇文章可以用来比较主题的标题层级、正文行距、色彩和区块间距。切换右侧的 Markdown 主题后，观察每一节的变化。
+
+    ## 标题层级
+
+    ### 三级标题
+    #### 四级标题
+    ##### 五级标题
+    ###### 六级标题
+
+    ## 正文与行内样式
+
+    这段正文混合了 **粗体**、*斜体*、~~删除线~~、`inlineCode()` 和 [Kotlin 文档](https://kotlinlang.org/docs/home.html)。中英文混排可以帮助观察字体大小、字重和标点间距。
+
+    这是第二段正文，用来比较段落之间的留白。
+
+    ## 列表与引用
+
+    - 无序列表第一项
+      - 嵌套条目包含 **强调文字**
+    - 无序列表第二项
+
+    1. 有序列表第一项
+    2. 有序列表第二项
+
+    > 这是第一层引用，包含 **粗体** 和 `行内代码`。
+    >
+    > > 这是第二层引用，用来比较缩进、边框和背景。
+
+    ---
+
+    ## 表格与图片
+
+    | 项目 | 预览状态 | 字数 |
+    | :--- | :---: | ---: |
+    | 标题与正文 | 已检查 | 128 |
+    | 代码与图片 | 待检查 | 1024 |
+
+    ![WeiSome 示例图片]($imageUrl)
+
+    ## 代码块
+
+    ```kotlin
+    // 保留缩进并检查语法高亮
+    fun preview(theme: String) {
+        val message = "Markdown theme: " + theme
+        println(message)
+    }
+    ```
+
+    ```text
+    保留原始文本
+        保留这一行开头的缩进
     ```
 """.trimIndent()
