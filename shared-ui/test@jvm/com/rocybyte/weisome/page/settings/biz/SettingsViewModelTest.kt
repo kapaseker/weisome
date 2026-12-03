@@ -2,8 +2,12 @@ package com.rocybyte.weisome.page.settings.biz
 
 import com.rocybyte.weisome.repository.settings.DisplaySettingsRepo
 import com.rocybyte.weisome.settings.DisplaySettings
+import com.rocybyte.weisome.settings.WindowControlsPosition
+import com.rocybyte.weisome.storage.settings.WindowControlsPositionStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -19,6 +23,7 @@ class SettingsViewModelTest {
     fun `loads persisted display settings`() = runBlocking {
         val viewModel = SettingsViewModel(
             FakeDisplaySettingsRepo(DisplaySettings(userTextScale = 1.4f, userUiScale = 1.6f)),
+            FakeWindowControlsPositionStore(),
         )
 
         withTimeout(1_000) { viewModel.uiScaleState.first { state -> state.isLoaded } }
@@ -32,7 +37,7 @@ class SettingsViewModelTest {
     /** Verifies UI dragging changes only its preview until the interaction is committed. */
     fun `ui scale preview applies only after slider finishes`() = runBlocking {
         val repository = FakeDisplaySettingsRepo()
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = SettingsViewModel(repository, FakeWindowControlsPositionStore())
         withTimeout(1_000) { viewModel.uiScaleState.first { state -> state.isLoaded } }
 
         viewModel.previewUiScale(2.04f)
@@ -52,7 +57,7 @@ class SettingsViewModelTest {
         val repository = FakeDisplaySettingsRepo(
             DisplaySettings(userTextScale = 1.5f, userUiScale = 1.8f),
         )
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = SettingsViewModel(repository, FakeWindowControlsPositionStore())
         withTimeout(1_000) { viewModel.uiScaleState.first { state -> state.isLoaded } }
 
         viewModel.previewTextScale(2.2f)
@@ -80,7 +85,7 @@ class SettingsViewModelTest {
     /** Verifies failed saves retain the selected session value and expose an error. */
     fun `save failure retains session selection`() = runBlocking {
         val repository = FakeDisplaySettingsRepo(failTextSave = true)
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = SettingsViewModel(repository, FakeWindowControlsPositionStore())
         withTimeout(1_000) { viewModel.textScaleState.first { state -> state.isLoaded } }
 
         viewModel.previewTextScale(1.7f)
@@ -105,7 +110,7 @@ class SettingsViewModelTest {
                 }
             },
         )
-        val viewModel = SettingsViewModel(repository)
+        val viewModel = SettingsViewModel(repository, FakeWindowControlsPositionStore())
         withTimeout(1_000) { viewModel.uiScaleState.first { state -> state.isLoaded } }
 
         viewModel.previewUiScale(1.5f)
@@ -144,5 +149,19 @@ private class FakeDisplaySettingsRepo(
         beforeUiSave(scale)
         savedUiScale = scale
         uiSaves.send(scale)
+    }
+}
+
+private class FakeWindowControlsPositionStore(
+    initial: WindowControlsPosition = WindowControlsPosition.Right,
+) : WindowControlsPositionStore {
+    private val positionFlow = MutableStateFlow(initial)
+
+    override val platformDefaultPosition: WindowControlsPosition = initial
+    override val windowControlsPosition: Flow<WindowControlsPosition> = positionFlow
+
+    /** Applies the saved position directly so the flow drives the UI state. */
+    override suspend fun save(position: WindowControlsPosition) {
+        positionFlow.value = position
     }
 }

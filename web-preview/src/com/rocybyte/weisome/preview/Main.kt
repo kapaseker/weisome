@@ -2,8 +2,6 @@
 
 package com.rocybyte.weisome.preview
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -14,9 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.window.ComposeViewport
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.FontFamily
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.rocybyte.weisome.article.ArticleLayoutMode
 import com.rocybyte.weisome.di.uiModule
 import com.rocybyte.weisome.generated.resources.Res
@@ -30,7 +25,9 @@ import com.rocybyte.weisome.repository.code.CodeHighlightRepo
 import com.rocybyte.weisome.repository.code.CodeHighlightRepository
 import com.rocybyte.weisome.repository.settings.DisplaySettingsRepo
 import com.rocybyte.weisome.settings.DisplaySettings
+import com.rocybyte.weisome.storage.settings.WindowControlsPositionStore
 import com.rocybyte.weisome.ui.WeiSomeApp
+import com.rocybyte.weisome.ui.WeiSomeAppRoot
 import kotlin.js.JsAny
 import kotlin.js.Promise
 import kotlin.js.js
@@ -47,6 +44,7 @@ fun main() {
     val articles = PreviewArticleRepository(absoluteUrl(Res.getUri("drawable/ic_app.png")))
     val layout = PreviewArticleLayoutRepository()
     val display = PreviewDisplaySettingsRepository()
+    val windowControls = PreviewWindowControlsPositionStore()
     var forceCopyFailure = false
     var workspaceRevision by mutableIntStateOf(0)
 
@@ -55,6 +53,7 @@ fun main() {
             single<ArticleRepo> { articles }
             single<ArticleLayoutRepo> { layout }
             single<DisplaySettingsRepo> { display }
+            single<WindowControlsPositionStore> { windowControls }
             single<CodeHighlightRepo> { CodeHighlightRepository() }
             single<WechatArticleRepo> {
                 WechatArticleRepository(get()) { html ->
@@ -100,15 +99,7 @@ fun main() {
         if (!fontsReady) return@ComposeViewport
 
         key(workspaceRevision) {
-            val owner = remember {
-                object : ViewModelStoreOwner {
-                    override val viewModelStore = ViewModelStore()
-                }
-            }
-            DisposableEffect(owner) {
-                onDispose(owner.viewModelStore::clear)
-            }
-            CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
+            WeiSomeAppRoot {
                 WeiSomeApp(fontFamily = chineseFallback)
             }
         }

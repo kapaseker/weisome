@@ -34,6 +34,9 @@ import com.rocybyte.weisome.generated.resources.ic_article_back
 import com.rocybyte.weisome.generated.resources.ic_settings
 import com.rocybyte.weisome.generated.resources.ic_text_scale
 import com.rocybyte.weisome.generated.resources.ic_ui_scale
+import com.rocybyte.weisome.generated.resources.ic_window_controls
+import com.rocybyte.weisome.generated.resources.ic_window_left
+import com.rocybyte.weisome.generated.resources.ic_window_right
 import com.rocybyte.weisome.generated.resources.preview
 import com.rocybyte.weisome.generated.resources.preview_body
 import com.rocybyte.weisome.generated.resources.preview_button
@@ -48,10 +51,14 @@ import com.rocybyte.weisome.generated.resources.text_scale_save_failed
 import com.rocybyte.weisome.generated.resources.ui_scale
 import com.rocybyte.weisome.generated.resources.ui_scale_load_failed
 import com.rocybyte.weisome.generated.resources.ui_scale_save_failed
+import com.rocybyte.weisome.generated.resources.window_controls
+import com.rocybyte.weisome.generated.resources.window_controls_left
+import com.rocybyte.weisome.generated.resources.window_controls_right
 import com.rocybyte.weisome.page.settings.biz.TextScaleUiState
 import com.rocybyte.weisome.page.settings.biz.UiScaleUiState
 import com.rocybyte.weisome.page.settings.biz.displayScaleLabel
 import com.rocybyte.weisome.page.settings.biz.scaledDensity
+import com.rocybyte.weisome.settings.WindowControlsPosition
 import com.rocybyte.weisome.settings.DisplayScaleSliderSteps
 import com.rocybyte.weisome.settings.DefaultUiScale
 import com.rocybyte.weisome.settings.MaximumDisplayScale
@@ -78,12 +85,14 @@ internal fun SettingsContentScreen(
     uiState: UiScaleUiState,
     selectedTextScale: Float,
     systemDensity: Density,
+    windowControlsPosition: WindowControlsPosition,
     onTextScaleChanged: (Float) -> Unit,
     onTextScaleChangeFinished: () -> Unit,
     onResetTextScale: () -> Unit,
     onUiScaleChanged: (Float) -> Unit,
     onUiScaleChangeFinished: () -> Unit,
     onResetUiScale: () -> Unit,
+    onWindowControlsSelected: (WindowControlsPosition) -> Unit,
     onBack: () -> Unit,
 ) {
     Column(
@@ -116,7 +125,35 @@ internal fun SettingsContentScreen(
                     onReset = onResetUiScale,
                 )
             }
+            SettingsSection(stringResource(Res.string.window_controls), Res.drawable.ic_window_controls) {
+                WindowControlsSettings(
+                    position = windowControlsPosition,
+                    onSelected = onWindowControlsSelected,
+                )
+            }
         }
+    }
+}
+
+/** Renders the left/right choice for the custom title-bar window buttons. */
+@Composable
+private fun WindowControlsSettings(
+    position: WindowControlsPosition,
+    onSelected: (WindowControlsPosition) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackExtraSmall)) {
+        MediumIconButton(
+            onClick = { onSelected(WindowControlsPosition.Left) },
+            painter = painterResource(Res.drawable.ic_window_left),
+            contentDescription = stringResource(Res.string.window_controls_left),
+            selected = position == WindowControlsPosition.Left,
+        )
+        MediumIconButton(
+            onClick = { onSelected(WindowControlsPosition.Right) },
+            painter = painterResource(Res.drawable.ic_window_right),
+            contentDescription = stringResource(Res.string.window_controls_right),
+            selected = position == WindowControlsPosition.Right,
+        )
     }
 }
 

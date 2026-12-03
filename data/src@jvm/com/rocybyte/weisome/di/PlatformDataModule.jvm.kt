@@ -24,6 +24,8 @@ import com.rocybyte.weisome.storage.article.WeisomeDatabase
 import com.rocybyte.weisome.storage.article.WeisomeDatabaseMigrations
 import com.rocybyte.weisome.storage.settings.DisplaySettingsStorage
 import com.rocybyte.weisome.storage.settings.DisplaySettingsStore
+import com.rocybyte.weisome.storage.settings.WindowControlsPositionStorage
+import com.rocybyte.weisome.storage.settings.WindowControlsPositionStore
 import com.rocybyte.weisome.storage.window.WindowStateStorage
 import com.rocybyte.weisome.storage.window.WindowStateStore
 import com.rocybyte.weisome.storage.window.settingsDataStore
@@ -36,6 +38,7 @@ val platformDataModule = module {
     single<ArticleLayoutRepo> { ArticleLayoutRepository(get()) }
     single<DisplaySettingsStore> { DisplaySettingsStorage(get()) }
     single<DisplaySettingsRepo> { DisplaySettingsRepository(get()) }
+    single<WindowControlsPositionStore> { WindowControlsPositionStorage(get()) }
     single<WindowStateStore> { WindowStateStorage(get()) }
     single<WindowStateRepo> { WindowStateRepository(get()) }
     single<CodeHighlightRepo> { CodeHighlightRepository() }

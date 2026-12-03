@@ -1,7 +1,9 @@
 package com.rocybyte.weisome
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -11,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.ApplicationScope
@@ -19,13 +23,12 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.rocybyte.weisome.generated.resources.Res
 import com.rocybyte.weisome.generated.resources.app_name
 import com.rocybyte.weisome.generated.resources.ic_app
 import com.rocybyte.weisome.ui.WeiSomeApp
+import com.rocybyte.weisome.ui.WeiSomeAppRoot
+import com.rocybyte.weisome.widget.WindowControls
 import com.rocybyte.weisome.window.SavedWindowState
 import com.rocybyte.weisome.window.biz.WindowMode
 import com.rocybyte.weisome.window.biz.WindowObservation
@@ -42,16 +45,7 @@ import kotlin.math.roundToInt
 /** Hosts the application-level ViewModel and creates the window after state restoration completes. */
 @Composable
 internal fun ApplicationScope.WeiSomeApplication() {
-    val viewModelStoreOwner = remember {
-        object : ViewModelStoreOwner {
-            override val viewModelStore = ViewModelStore()
-        }
-    }
-    DisposableEffect(viewModelStoreOwner) {
-        onDispose(viewModelStoreOwner.viewModelStore::clear)
-    }
-
-    CompositionLocalProvider(LocalViewModelStoreOwner provides viewModelStoreOwner) {
+    WeiSomeAppRoot {
         val viewModel = koinViewModel<WindowStateViewModel>()
         val uiState by viewModel.uiState.collectAsState()
 
@@ -99,25 +93,46 @@ private fun ApplicationScope.WeiSomeWindow(
             .collect(viewModel::onWindowChanged)
     }
 
-    Window(
-        onCloseRequest = {
-            if (!isClosing) {
-                isClosing = true
-                coroutineScope.launch {
-                    viewModel.flush()
-                    exitApplication()
-                }
+    val closeApplication = {
+        if (!isClosing) {
+            isClosing = true
+            coroutineScope.launch {
+                viewModel.flush()
+                exitApplication()
             }
-        },
+        }
+    }
+    val toggleMaximized = {
+        windowState.placement = if (windowState.placement == WindowPlacement.Maximized) {
+            WindowPlacement.Floating
+        } else {
+            WindowPlacement.Maximized
+        }
+    }
+
+    Window(
+        onCloseRequest = closeApplication,
         state = windowState,
         icon = painterResource(Res.drawable.ic_app),
         title = stringResource(Res.string.app_name),
+        undecorated = true,
+        transparent = true,
     ) {
         DisposableEffect(window) {
             window.minimumSize = Dimension(MinimumWindowWidth, MinimumWindowHeight)
             onDispose {}
         }
-        WeiSomeApp()
+        // 无边框窗口自绘圆角；透明窗口无法绘制窗外投影，阴影省略。
+        Box(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))) {
+            WeiSomeApp(
+                windowControls = WindowControls(
+                    maximized = { windowState.placement == WindowPlacement.Maximized },
+                    onClose = closeApplication,
+                    onMinimize = { windowState.isMinimized = true },
+                    onToggleMaximized = toggleMaximized,
+                ),
+            )
+        }
         if (java.lang.Boolean.getBoolean("weisome.startup.training")) {
             LaunchedEffect(Unit) {
                 delay(3_000)

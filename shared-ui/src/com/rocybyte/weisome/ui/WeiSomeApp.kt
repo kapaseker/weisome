@@ -2,6 +2,7 @@ package com.rocybyte.weisome.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,7 +29,11 @@ import com.rocybyte.weisome.page.settings.SettingsPage
 import com.rocybyte.weisome.page.settings.biz.SettingsViewModel
 import com.rocybyte.weisome.page.settings.biz.selectedTextScale
 import com.rocybyte.weisome.page.settings.biz.selectedUiScale
+import com.rocybyte.weisome.widget.PlatformWindowDraggableArea
+import com.rocybyte.weisome.widget.WindowControls
+import com.rocybyte.weisome.widget.WindowTitleBar
 import com.rocybyte.weisome.widget.WeiSomeCircularProgressIndicator
+import com.rocybyte.weisome.widget.rememberDemoWindowControls
 import com.rocybyte.weisome.widget.WeiSomeSnackbarHost
 import com.rocybyte.weisome.widget.WeiSomeSnackbarState
 import com.rocybyte.weisome.widget.LocalWeiSomeSnackbar
@@ -46,77 +51,95 @@ private val navigationStateConfiguration = SavedStateConfiguration {
     }
 }
 
-/** Renders WeiSome with an optional platform-provided sans font family. */
+/** Renders WeiSome with the shared title bar; hosts supply window actions via [windowControls]. */
 @Composable
-fun WeiSomeApp(fontFamily: FontFamily = FontFamily.SansSerif) {
+fun WeiSomeApp(
+    fontFamily: FontFamily = FontFamily.SansSerif,
+    windowControls: WindowControls = rememberDemoWindowControls(),
+) {
     val settingsViewModel = koinViewModel<SettingsViewModel>()
     val textScaleState by settingsViewModel.textScaleState.collectAsState()
     val uiScaleState by settingsViewModel.uiScaleState.collectAsState()
+    val windowControlsPosition by settingsViewModel.windowControlsPosition.collectAsState()
     val systemDensity = LocalDensity.current
     val backStack = rememberNavBackStack(navigationStateConfiguration, ArticleHomeRoute)
 
-    if (!textScaleState.isLoaded || !uiScaleState.isLoaded) {
-        Box(
-            modifier = Modifier.fillMaxSize().background(WeiSomeColors.background),
-            contentAlignment = Alignment.Center,
-        ) {
-            WeiSomeCircularProgressIndicator()
+    Column(modifier = Modifier.fillMaxSize().background(WeiSomeColors.background)) {
+        PlatformWindowDraggableArea(onDoubleClick = windowControls.onToggleMaximized) {
+            WindowTitleBar(
+                maximized = windowControls.maximized(),
+                controlsPosition = windowControlsPosition,
+                onClose = windowControls.onClose,
+                onMinimize = windowControls.onMinimize,
+                onToggleMaximized = windowControls.onToggleMaximized,
+            )
         }
-        return
-    }
 
-    val textScale = selectedTextScale(systemDensity.density, textScaleState.userScale)
-    val uiScale = selectedUiScale(uiScaleState.userScale)
+        if (!textScaleState.isLoaded || !uiScaleState.isLoaded) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                WeiSomeCircularProgressIndicator()
+            }
+            return@Column
+        }
 
-    WeiSomeTheme(textScale = textScale, uiScale = uiScale, fontFamily = fontFamily) {
-        val snackbarState = remember { WeiSomeSnackbarState() }
-        CompositionLocalProvider(LocalWeiSomeSnackbar provides snackbarState) {
-            Box(modifier = Modifier.fillMaxSize().background(WeiSomeColors.background)) {
-                NavDisplay(
-                    backStack = backStack,
-                    onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
-                    entryDecorators = listOf(
-                        rememberSaveableStateHolderNavEntryDecorator(),
-                        rememberViewModelStoreNavEntryDecorator(),
-                    ),
-                    entryProvider = entryProvider {
-                        entry<ArticleHomeRoute> {
-                            ArticleHomePage(
-                                onOpenArticle = { id -> backStack.add(WechatArticleRoute(id)) },
-                                onOpenSettings = {
-                                    if (backStack.lastOrNull() != SettingsRoute) {
-                                        backStack.add(SettingsRoute)
-                                    }
-                                },
-                            )
-                        }
-                        entry<WechatArticleRoute> { route ->
-                            WechatArticlePage(
-                                articleId = route.articleId,
-                                onBack = { backStack.removeLastOrNull() },
-                            )
-                        }
-                        entry<SettingsRoute> {
-                            SettingsPage(
-                                textState = textScaleState,
-                                uiState = uiScaleState,
-                                selectedTextScale = textScale,
-                                systemDensity = systemDensity,
-                                onTextScaleChanged = settingsViewModel::previewTextScale,
-                                onTextScaleChangeFinished = settingsViewModel::savePreviewedTextScale,
-                                onResetTextScale = settingsViewModel::resetTextScale,
-                                onUiScaleChanged = settingsViewModel::previewUiScale,
-                                onUiScaleChangeFinished = settingsViewModel::applyPreviewedUiScale,
-                                onResetUiScale = settingsViewModel::resetUiScale,
-                                onBack = { backStack.removeLastOrNull() },
-                            )
-                        }
-                    },
-                )
-                WeiSomeSnackbarHost(
-                    state = snackbarState,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
+        val textScale = selectedTextScale(systemDensity.density, textScaleState.userScale)
+        val uiScale = selectedUiScale(uiScaleState.userScale)
+
+        WeiSomeTheme(textScale = textScale, uiScale = uiScale, fontFamily = fontFamily) {
+            val snackbarState = remember { WeiSomeSnackbarState() }
+            CompositionLocalProvider(LocalWeiSomeSnackbar provides snackbarState) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    NavDisplay(
+                        backStack = backStack,
+                        onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+                        entryDecorators = listOf(
+                            rememberSaveableStateHolderNavEntryDecorator(),
+                            rememberViewModelStoreNavEntryDecorator(),
+                        ),
+                        entryProvider = entryProvider {
+                            entry<ArticleHomeRoute> {
+                                ArticleHomePage(
+                                    onOpenArticle = { id -> backStack.add(WechatArticleRoute(id)) },
+                                    onOpenSettings = {
+                                        if (backStack.lastOrNull() != SettingsRoute) {
+                                            backStack.add(SettingsRoute)
+                                        }
+                                    },
+                                )
+                            }
+                            entry<WechatArticleRoute> { route ->
+                                WechatArticlePage(
+                                    articleId = route.articleId,
+                                    onBack = { backStack.removeLastOrNull() },
+                                )
+                            }
+                            entry<SettingsRoute> {
+                                SettingsPage(
+                                    textState = textScaleState,
+                                    uiState = uiScaleState,
+                                    selectedTextScale = textScale,
+                                    systemDensity = systemDensity,
+                                    windowControlsPosition = windowControlsPosition,
+                                    onTextScaleChanged = settingsViewModel::previewTextScale,
+                                    onTextScaleChangeFinished = settingsViewModel::savePreviewedTextScale,
+                                    onResetTextScale = settingsViewModel::resetTextScale,
+                                    onUiScaleChanged = settingsViewModel::previewUiScale,
+                                    onUiScaleChangeFinished = settingsViewModel::applyPreviewedUiScale,
+                                    onResetUiScale = settingsViewModel::resetUiScale,
+                                    onWindowControlsSelected = settingsViewModel::setWindowControlsPosition,
+                                    onBack = { backStack.removeLastOrNull() },
+                                )
+                            }
+                        },
+                    )
+                    WeiSomeSnackbarHost(
+                        state = snackbarState,
+                        modifier = Modifier.align(Alignment.BottomCenter),
+                    )
+                }
             }
         }
     }

@@ -10,7 +10,11 @@ import com.rocybyte.weisome.repository.article.ArticleLayoutRepo
 import com.rocybyte.weisome.repository.article.ArticleRepo
 import com.rocybyte.weisome.repository.settings.DisplaySettingsRepo
 import com.rocybyte.weisome.settings.DisplaySettings
+import com.rocybyte.weisome.settings.WindowControlsPosition
+import com.rocybyte.weisome.storage.settings.WindowControlsPositionStore
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 internal enum class ArticleSample { EMPTY, NORMAL, FORMATTING }
 
@@ -81,6 +85,20 @@ internal class PreviewArticleLayoutRepository : ArticleLayoutRepo {
     /** Keeps the editor layout for the next article opened in this session. */
     override suspend fun save(mode: ArticleLayoutMode) {
         this.mode = mode
+    }
+}
+
+internal class PreviewWindowControlsPositionStore(
+    initial: WindowControlsPosition = WindowControlsPosition.Right,
+) : WindowControlsPositionStore {
+    private val positionFlow = MutableStateFlow(initial)
+
+    override val platformDefaultPosition: WindowControlsPosition = initial
+    override val windowControlsPosition: Flow<WindowControlsPosition> = positionFlow
+
+    /** Applies the saved position within the preview session only. */
+    override suspend fun save(position: WindowControlsPosition) {
+        positionFlow.value = position
     }
 }
 

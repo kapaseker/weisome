@@ -62,4 +62,11 @@
     <string name="markdown_theme_v_green">V-Green</string>
     <string name="markdown_theme_claudette">Claudette</string>
     <string name="markdown_theme_ayu">Ayu</string>
+    <string name="window_controls">窗口按钮</string>
+    <string name="window_controls_left">左侧</string>
+    <string name="window_controls_right">右侧</string>
+    <string name="window_minimize">最小化</string>
+    <string name="window_maximize">最大化</string>
+    <string name="window_restore">还原</string>
+    <string name="window_close">关闭</string>
 </resources>

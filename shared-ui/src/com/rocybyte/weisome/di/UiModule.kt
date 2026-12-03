@@ -9,7 +9,7 @@ import org.koin.dsl.module
 
 val uiModule = module {
     viewModel { WindowStateViewModel(get()) }
-    viewModel { SettingsViewModel(get()) }
+    viewModel { SettingsViewModel(get(), get()) }
     viewModel { ArticleHomeViewModel(get()) }
     viewModel { parameters -> WechatArticleViewModel(get(), get(), get(), parameters.get<String>(), parameters.get<String>()) }
 }

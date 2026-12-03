@@ -4,14 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rocybyte.weisome.repository.settings.DisplaySettingsRepo
 import com.rocybyte.weisome.settings.DefaultUiScale
+import com.rocybyte.weisome.settings.WindowControlsPosition
 import com.rocybyte.weisome.settings.normalizeDisplayScale
+import com.rocybyte.weisome.storage.settings.WindowControlsPositionStore
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -37,11 +41,14 @@ data class UiScaleUiState(
 @OptIn(ExperimentalAtomicApi::class)
 class SettingsViewModel(
     private val repository: DisplaySettingsRepo,
+    private val windowControlsStore: WindowControlsPositionStore,
 ) : ViewModel() {
     private val _textScaleState = MutableStateFlow(TextScaleUiState())
     val textScaleState: StateFlow<TextScaleUiState> = _textScaleState.asStateFlow()
     private val _uiScaleState = MutableStateFlow(UiScaleUiState())
     val uiScaleState: StateFlow<UiScaleUiState> = _uiScaleState.asStateFlow()
+    val windowControlsPosition: StateFlow<WindowControlsPosition> = windowControlsStore.windowControlsPosition
+        .stateIn(viewModelScope, SharingStarted.Eagerly, windowControlsStore.platformDefaultPosition)
     private val textSaveMutex = Mutex()
     private val uiSaveMutex = Mutex()
     private val textSaveGeneration = AtomicLong(0)
@@ -111,6 +118,19 @@ class SettingsViewModel(
             state.copy(userScale = null, previewScale = DefaultUiScale, saveFailed = false)
         }
         persistUiScale(null)
+    }
+
+    /** Persists the title-bar window-button position; the store flow drives the UI back on failure. */
+    fun setWindowControlsPosition(position: WindowControlsPosition) {
+        viewModelScope.launch(Dispatchers.Default) {
+            try {
+                windowControlsStore.save(position)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // The store flow keeps the last persisted value; no extra UI state is needed.
+            }
+        }
     }
 
     /** Serializes text-scale writes and suppresses failures from superseded requests. */
