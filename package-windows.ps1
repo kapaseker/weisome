@@ -5,8 +5,8 @@
 
 .DESCRIPTION
     Builds the JVM modules with the Kotlin Toolchain, stages the module jars and
-    all resolved runtime dependency jars, trains an AOT cache, then runs jpackage
-    from the same JDK the toolchain used for compilation.
+    all resolved runtime dependency jars, then runs jpackage from the same JDK
+    the toolchain used for compilation with a base CDS archive in the runtime.
 
     Output: build/package/out/WeiSome-<version>.msi
     The app version is read from jvm-app/module.yaml (publishing.version), the
@@ -237,46 +237,13 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Xshare:dump failed (exit $LASTEXITCODE)" }
     Write-Output "runtime with base CDS: $rtDir"
 
-    $jpackage = Join-Path $JdkHome 'bin\jpackage.exe'
-    $workDir = Join-Path ([IO.Path]::GetTempPath()) "weisome-$([guid]::NewGuid())"
-    New-Item -ItemType Directory -Path $workDir | Out-Null
-    try {
-        & $jpackage --type app-image --name $AppName --app-version $version `
-            --input $inputDir --main-jar $MainJar --main-class $mainClass `
-            --icon (Join-Path $Root 'jvm-app\assets\ic_app.ico') `
-            --dest $workDir --runtime-image $rtDir --java-options '--enable-native-access=ALL-UNNAMED'
-        if ($LASTEXITCODE -ne 0) { throw "jpackage app-image failed (exit $LASTEXITCODE)" }
-
-        $image = Join-Path $workDir $AppName
-        $appDir = Join-Path $image 'app'
-        $trainingHome = Join-Path $workDir 'home'
-        New-Item -ItemType Directory -Path $trainingHome | Out-Null
-        # MSI cabinets store timestamps at two-second resolution, and HotSpot checks JAR timestamps.
-        $jarTimestamp = [datetime]::Today
-        Get-ChildItem -LiteralPath $appDir -Filter '*.jar' -File | ForEach-Object {
-            $_.LastWriteTime = $jarTimestamp
-        }
-        $cache = Join-Path $appDir 'WeiSome.aot'
-        $start = [Diagnostics.ProcessStartInfo]::new((Join-Path $image "$AppName.exe"))
-        $start.Environment['JAVA_TOOL_OPTIONS'] = "`"-Duser.home=$trainingHome`" -Dweisome.startup.training=true `"-XX:AOTCacheOutput=$cache`""
-        $training = [Diagnostics.Process]::Start($start)
-        try {
-            if (-not $training.WaitForExit(90000)) {
-                $training.Kill($true)
-                throw 'AOT training timed out'
-            }
-            if ($training.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $cache) -or (Get-Item -LiteralPath $cache).Length -eq 0) {
-                throw "AOT training failed (exit $($training.ExitCode))"
-            }
-        } finally { $training.Dispose() }
-
-        $cfg = Join-Path $appDir "$AppName.cfg"
-        Add-Content -LiteralPath $cfg -Encoding utf8 -Value 'java-options=-XX:AOTCache=$APPDIR\WeiSome.aot'
-        & $jpackage --type msi --name $AppName --app-version $version `
-            --app-image $image --dest $outDir --vendor $Vendor --description $Description `
-            --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
-        if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit $LASTEXITCODE)" }
-    } finally { Remove-Item -LiteralPath $workDir -Recurse -Force }
+    & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi --name $AppName --app-version $version `
+        --input $inputDir --main-jar $MainJar --main-class $mainClass `
+        --icon (Join-Path $Root 'jvm-app\assets\ic_app.ico') `
+        --dest $outDir --vendor $Vendor --description $Description `
+        --runtime-image $rtDir --java-options '--enable-native-access=ALL-UNNAMED' `
+        --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
+    if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit $LASTEXITCODE)" }
 
     $msi = Get-Item (Join-Path $outDir "$AppName-$version.msi")
     Write-Output ("artifact: {0} ({1:N1} MB)" -f $msi.FullName, ($msi.Length / 1MB))
