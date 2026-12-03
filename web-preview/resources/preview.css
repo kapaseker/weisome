@@ -8,7 +8,7 @@ html {
 body {
     box-sizing: border-box;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     height: 100%;
     margin: 0;
 }
@@ -46,19 +46,6 @@ body {
 .closed {
     position: absolute;
     color: #414755;
-}
-
-.window-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-}
-
-.window-title {
-    margin-inline-end: auto;
-    font-weight: 600;
 }
 
 .desktop-footer {
@@ -115,8 +102,8 @@ body {
     position: absolute;
     bottom: calc(100% + 4px);
     left: 50%;
-    width: min(336px, calc(100% - 24px));
-    max-height: calc(100dvh - 150px);
+    width: min(440px, calc(100% - 24px));
+    max-height: calc(100dvh - 96px);
     transform: translateX(-50%);
     overflow: auto;
     padding: 16px;
@@ -149,6 +136,12 @@ label {
     align-items: stretch;
     flex-direction: column;
     gap: 12px;
+}
+
+.window-controls {
+    width: max-content;
+    flex-wrap: nowrap;
+    white-space: nowrap;
 }
 
 .test-data label {

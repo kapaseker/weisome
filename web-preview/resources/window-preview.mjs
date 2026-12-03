@@ -15,7 +15,10 @@ function setWindowHidden(hidden, message = "") {
     maximize.disabled = hidden;
     document.querySelector("#minimize").disabled = hidden;
     document.querySelector("#close").disabled = hidden;
-    if (hidden) restore.focus();
+    if (hidden) {
+        setDataPanelOpen(false);
+        restore.focus();
+    }
 }
 
 function setMaximized(maximized) {

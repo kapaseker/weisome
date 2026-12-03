@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,9 +27,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.rocybyte.weisome.generated.resources.Res
@@ -62,27 +63,27 @@ internal fun ArticleTitleDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // selection 初始定位到末尾,聚焦后光标落在已有文字后面而非开头。
-    var value by remember {
-        mutableStateOf(TextFieldValue(initialValue, selection = TextRange(initialValue.length)))
-    }
+    // rememberTextFieldState 默认把 selection 定位到末尾,聚焦后光标落在已有文字后面而非开头。
+    val state = rememberTextFieldState(initialValue)
     val focusRequester = remember { FocusRequester() }
     // 确认动作:空白标题不生效,与确认按钮的禁用态共用同一校验。
-    val confirm: () -> Unit = { if (value.text.isNotBlank()) onConfirm(value.text.trim()) }
+    val confirm: () -> Unit = {
+        val text = state.text.toString()
+        if (text.isNotBlank()) onConfirm(text.trim())
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
-                .clip(WeiSomeShapes.large)
+                .clip(WeiSomeShapes.medium)
                 .background(WeiSomeColors.surfaceContainerLowest)
-                .border(WeiSomeBorders.thin, WeiSomeColors.outlineVariant, WeiSomeShapes.large)
+                .border(WeiSomeBorders.thin, WeiSomeColors.outlineVariant, WeiSomeShapes.medium)
                 .padding(WeiSomeSpacing.stackMedium),
             verticalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackSmall),
         ) {
             WeiSomeText(text = title, style = WeiSomeTypography.h3)
             TitleTextField(
-                value = value,
-                onValueChange = { value = it },
+                state = state,
                 placeholder = placeholder,
                 onDone = confirm,
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
@@ -93,7 +94,7 @@ internal fun ArticleTitleDialog(
                 WeiSomePrimaryButton(
                     text = stringResource(Res.string.dialog_confirm),
                     onClick = confirm,
-                    enabled = value.text.isNotBlank(),
+                    enabled = state.text.isNotBlank(),
                 )
             }
         }
@@ -108,16 +109,14 @@ internal fun ArticleTitleDialog(
  * 聚焦时 2px 主色描边,默认 8px 圆角。按下 Enter 触发 [onDone],与点击确认按钮等效。
  * 无滚动、无外部滚动接管等编辑器专属能力。
  *
- * @param value 输入内容,含光标选区状态。
- * @param onValueChange 内容变化回调。
+ * @param state 输入框状态,含文本与光标选区。
  * @param placeholder 内容为空时的占位文案。
  * @param onDone 按下 Enter(IME Done)时回调。
  * @param modifier 应用于输入框的修饰符。
  */
 @Composable
 private fun TitleTextField(
-    value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
+    state: TextFieldState,
     placeholder: String,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
@@ -126,11 +125,10 @@ private fun TitleTextField(
     val shape = WeiSomeShapes.default
 
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        singleLine = true,
+        state = state,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        onKeyboardAction = { onDone() },
         textStyle = LocalWeiSomeTextStyle.current.copy(color = WeiSomeColors.onSurface),
         cursorBrush = SolidColor(WeiSomeColors.primary),
         modifier = modifier
@@ -145,9 +143,9 @@ private fun TitleTextField(
                 shape,
             )
             .padding(horizontal = WeiSomeSpacing.controlPadding, vertical = WeiSomeSpacing.stackSmall),
-        decorationBox = { innerTextField ->
+        decorator = TextFieldDecorator { innerTextField ->
             Box {
-                if (value.text.isEmpty()) {
+                if (state.text.isEmpty()) {
                     WeiSomeText(
                         text = placeholder,
                         style = WeiSomeTypography.bodyMedium,

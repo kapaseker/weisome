@@ -1,15 +1,18 @@
 package com.rocybyte.weisome.page.settings.screen
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -17,16 +20,20 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import com.rocybyte.weisome.generated.resources.Res
 import com.rocybyte.weisome.generated.resources.back
 import com.rocybyte.weisome.generated.resources.custom_scale
 import com.rocybyte.weisome.generated.resources.default_ui_scale
 import com.rocybyte.weisome.generated.resources.device_default_scale
-import com.rocybyte.weisome.generated.resources.ic_left
+import com.rocybyte.weisome.generated.resources.ic_article_back
 import com.rocybyte.weisome.generated.resources.ic_settings
+import com.rocybyte.weisome.generated.resources.ic_text_scale
+import com.rocybyte.weisome.generated.resources.ic_ui_scale
 import com.rocybyte.weisome.generated.resources.preview
 import com.rocybyte.weisome.generated.resources.preview_body
 import com.rocybyte.weisome.generated.resources.preview_button
@@ -52,6 +59,7 @@ import com.rocybyte.weisome.settings.MinimumDisplayScale
 import com.rocybyte.weisome.ui.WeiSomeBorders
 import com.rocybyte.weisome.ui.WeiSomeColors
 import com.rocybyte.weisome.ui.WeiSomeShapes
+import com.rocybyte.weisome.ui.WeiSomeSizes
 import com.rocybyte.weisome.ui.WeiSomeSpacing
 import com.rocybyte.weisome.ui.WeiSomeTypography
 import com.rocybyte.weisome.widget.MediumIconButton
@@ -59,6 +67,7 @@ import com.rocybyte.weisome.widget.WeiSomePrimaryButton
 import com.rocybyte.weisome.widget.WeiSomeSecondaryButton
 import com.rocybyte.weisome.widget.WeiSomeSlider
 import com.rocybyte.weisome.widget.WeiSomeText
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,45 +87,86 @@ internal fun SettingsContentScreen(
     onBack: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().background(WeiSomeColors.surface),
+        modifier = Modifier.fillMaxSize().padding(WeiSomeSpacing.gutter),
+        verticalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackSmall),
     ) {
         SettingsHeader(onBack)
         SettingsDivider()
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = WeiSomeSpacing.stackMedium, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(WeiSomeSpacing.controlPadding),
+                .padding(bottom = WeiSomeSpacing.stackSmall),
+            verticalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackMedium),
         ) {
-            TextScaleSettings(
-                state = textState,
-                selectedScale = selectedTextScale,
-                onScaleChanged = onTextScaleChanged,
-                onScaleChangeFinished = onTextScaleChangeFinished,
-                onReset = onResetTextScale,
-            )
-            SettingsDivider()
-            UiScaleSettings(
-                state = uiState,
-                selectedTextScale = selectedTextScale,
-                systemDensity = systemDensity,
-                onScaleChanged = onUiScaleChanged,
-                onScaleChangeFinished = onUiScaleChangeFinished,
-                onReset = onResetUiScale,
-            )
+            SettingsSection(stringResource(Res.string.text_scale), Res.drawable.ic_text_scale) {
+                TextScaleSettings(
+                    state = textState,
+                    selectedScale = selectedTextScale,
+                    onScaleChanged = onTextScaleChanged,
+                    onScaleChangeFinished = onTextScaleChangeFinished,
+                    onReset = onResetTextScale,
+                )
+            }
+            SettingsSection(stringResource(Res.string.ui_scale), Res.drawable.ic_ui_scale) {
+                UiScaleSettings(
+                    state = uiState,
+                    selectedTextScale = selectedTextScale,
+                    systemDensity = systemDensity,
+                    onScaleChanged = onUiScaleChanged,
+                    onScaleChangeFinished = onUiScaleChangeFinished,
+                    onReset = onResetUiScale,
+                )
+            }
         }
     }
 }
 
-/** Renders a thin high-contrast separator between settings sections. */
+/** Separates the page header from the scrolling settings. */
 @Composable
 private fun SettingsDivider() {
     Box(
         Modifier
             .fillMaxWidth()
             .height(WeiSomeBorders.thin)
-            .background(WeiSomeColors.outlineVariant),
+            .background(WeiSomeColors.surfaceContainerHigh),
     )
 }
+
+/** Groups a setting and its preview under a labeled, decorative function icon. */
+@Composable
+private fun SettingsSection(
+    title: String,
+    icon: DrawableResource,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .clip(WeiSomeShapes.default)
+            .background(WeiSomeColors.surfaceContainerLowest)
+            .border(WeiSomeBorders.thin, WeiSomeColors.outlineVariant, WeiSomeShapes.default)
+            .padding(WeiSomeSpacing.controlPadding),
+        verticalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackSmall),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(WeiSomeSpacing.unit),
+        ) {
+            Image(
+                painter = painterResource(icon),
+                contentDescription = null,
+                modifier = Modifier.size(WeiSomeSizes.iconMedium),
+                colorFilter = ColorFilter.tint(WeiSomeColors.primary),
+            )
+            WeiSomeText(title, style = WeiSomeTypography.h3, modifier = Modifier.semantics { heading() })
+        }
+        content()
+    }
+}
+
+/** Gives live samples a neutral inset surface inside their associated setting. */
+private fun Modifier.settingsPreview(): Modifier = fillMaxWidth()
+    .clip(WeiSomeShapes.default)
+    .background(WeiSomeColors.surfaceContainerLow)
+    .padding(WeiSomeSpacing.controlPadding)
 
 /** Renders the text-scale slider, reset action, status, and typography preview. */
 @Composable
@@ -127,7 +177,6 @@ private fun TextScaleSettings(
     onScaleChangeFinished: () -> Unit,
     onReset: () -> Unit,
 ) {
-    WeiSomeText(stringResource(Res.string.text_scale), style = WeiSomeTypography.h3)
     val displayScale = state.previewScale ?: selectedScale
     WeiSomeText(
         text = if (state.userScale == null && state.previewScale == null) {
@@ -153,14 +202,19 @@ private fun TextScaleSettings(
     )
     if (state.loadFailed) ErrorText(stringResource(Res.string.text_scale_load_failed))
     if (state.saveFailed) ErrorText(stringResource(Res.string.text_scale_save_failed))
-    WeiSomeText(stringResource(Res.string.preview), style = WeiSomeTypography.h3)
-    WeiSomeText(stringResource(Res.string.preview_title), style = WeiSomeTypography.h3)
-    WeiSomeText(stringResource(Res.string.preview_body), style = WeiSomeTypography.bodyLarge)
-    WeiSomeText(
-        stringResource(Res.string.preview_label),
-        style = WeiSomeTypography.labelSmall,
-        color = WeiSomeColors.onSurfaceVariant,
-    )
+    WeiSomeText(stringResource(Res.string.preview), style = WeiSomeTypography.labelSmall)
+    Column(
+        modifier = Modifier.settingsPreview(),
+        verticalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackExtraSmall),
+    ) {
+        WeiSomeText(stringResource(Res.string.preview_title), style = WeiSomeTypography.h3)
+        WeiSomeText(stringResource(Res.string.preview_body), style = WeiSomeTypography.bodyLarge)
+        WeiSomeText(
+            stringResource(Res.string.preview_label),
+            style = WeiSomeTypography.labelSmall,
+            color = WeiSomeColors.onSurfaceVariant,
+        )
+    }
 }
 
 /** Renders the UI-scale slider, reset action, status, and button-only preview. */
@@ -173,7 +227,6 @@ private fun UiScaleSettings(
     onScaleChangeFinished: () -> Unit,
     onReset: () -> Unit,
 ) {
-    WeiSomeText(stringResource(Res.string.ui_scale), style = WeiSomeTypography.h3)
     WeiSomeText(
         text = if (state.userScale == null && state.previewScale == DefaultUiScale) {
             stringResource(Res.string.default_ui_scale, displayScaleLabel(state.previewScale))
@@ -198,7 +251,7 @@ private fun UiScaleSettings(
     )
     if (state.loadFailed) ErrorText(stringResource(Res.string.ui_scale_load_failed))
     if (state.saveFailed) ErrorText(stringResource(Res.string.ui_scale_save_failed))
-    WeiSomeText(stringResource(Res.string.preview), style = WeiSomeTypography.h3)
+    WeiSomeText(stringResource(Res.string.preview), style = WeiSomeTypography.labelSmall)
     UiScaleButtonPreview(
         textScale = selectedTextScale,
         uiScale = state.previewScale,
@@ -213,16 +266,9 @@ private fun UiScaleButtonPreview(
     uiScale: Float,
     systemDensity: Density,
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(WeiSomeShapes.large)
-            .background(WeiSomeColors.surfaceContainerLowest)
-            .border(WeiSomeBorders.thin, WeiSomeColors.cardBorder, WeiSomeShapes.large),
-    ) {
+    Box(Modifier.settingsPreview()) {
         CompositionLocalProvider(LocalDensity provides scaledDensity(systemDensity, textScale, uiScale)) {
             Row(
-                modifier = Modifier.padding(WeiSomeSpacing.controlPadding),
                 horizontalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackSmall),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -241,16 +287,16 @@ private fun UiScaleButtonPreview(
 @Composable
 private fun SettingsHeader(onBack: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = WeiSomeSpacing.stackSmall, vertical = WeiSomeSpacing.unit),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(WeiSomeSpacing.unit),
+        horizontalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackSmall),
     ) {
         MediumIconButton(
             onClick = onBack,
-            painter = painterResource(Res.drawable.ic_left),
+            painter = painterResource(Res.drawable.ic_article_back),
             contentDescription = stringResource(Res.string.back),
         )
-        WeiSomeText(stringResource(Res.string.settings), style = WeiSomeTypography.h2)
+        WeiSomeText(stringResource(Res.string.settings), style = WeiSomeTypography.h3)
     }
 }
 

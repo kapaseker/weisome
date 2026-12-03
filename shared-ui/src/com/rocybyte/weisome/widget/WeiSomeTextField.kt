@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
@@ -41,6 +45,7 @@ import com.rocybyte.weisome.ui.WeiSomeTypography
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.drop
 import kotlin.math.roundToInt
 
 /**
@@ -395,23 +400,37 @@ internal fun WeiSomeTextField(
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = WeiSomeShapes.default
-    // The value overload is required to observe the caret: the String overload hides selection.
-    var fieldValue by remember { mutableStateOf(TextFieldValue(value)) }
-    if (value != fieldValue.text) fieldValue = TextFieldValue(value)
+    val state = rememberTextFieldState(value)
     var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
+    // 外部 value 变化(如草稿加载)时回写状态,光标复位到开头,与旧 TextFieldValue 行为一致。
+    LaunchedEffect(value) {
+        if (value != state.text.toString()) {
+            state.edit {
+                replace(0, length, value)
+                selection = TextRange.Zero
+            }
+        }
+    }
+    // 文本变化统一经快照流上报,替代旧的 onValueChange 同步回调;drop(1) 跳过初始值,
+    // 保持旧代码"首帧不回调"的语义,避免打开编辑器时多算一次 preview。
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.drop(1).collect(onValueChange)
+    }
+
     /** Scrolls the externally-controlled viewport so the caret or selection edges are visible. */
-    LaunchedEffect(fieldValue.selection, textLayout) {
+    LaunchedEffect(state.selection, textLayout) {
         val scroll = scrollState ?: return@LaunchedEffect
         val layout = textLayout ?: return@LaunchedEffect
+        val selection = state.selection
         val target = bringIntoViewScroll(
             top = minOf(
-                layout.getCursorRect(fieldValue.selection.start).top,
-                layout.getCursorRect(fieldValue.selection.end).top,
+                layout.getCursorRect(selection.start).top,
+                layout.getCursorRect(selection.end).top,
             ),
             bottom = maxOf(
-                layout.getCursorRect(fieldValue.selection.start).bottom,
-                layout.getCursorRect(fieldValue.selection.end).bottom,
+                layout.getCursorRect(selection.start).bottom,
+                layout.getCursorRect(selection.end).bottom,
             ),
             scrollValue = scroll.value,
             viewport = scroll.viewportSize,
@@ -421,11 +440,15 @@ internal fun WeiSomeTextField(
 
     // 高度由调用方决定（wrap-content 或 fillMax），不在内部 weight 撑满。
     BasicTextField(
-        value = fieldValue,
-        onValueChange = {
-            val expanded = expandTabs(it)
-            fieldValue = expanded
-            onValueChange(expanded.text)
+        state = state,
+        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = minLines),
+        // 用户输入的制表符统一展开为空格并重映射选区;程序化 edit 不经过此转换。
+        inputTransformation = {
+            val expanded = expandTabs(TextFieldValue(toString(), selection))
+            if (expanded.text != toString()) {
+                replace(0, length, expanded.text)
+                selection = expanded.selection
+            }
         },
         modifier = modifier
             .fillMaxWidth()
@@ -438,16 +461,26 @@ internal fun WeiSomeTextField(
                         !event.isCtrlPressed &&
                         !event.isAltPressed &&
                         !event.isMetaPressed -> {
-                        fieldValue = applyLineIndent(fieldValue, indent = !event.isShiftPressed)
-                        onValueChange(fieldValue.text)
+                        state.edit {
+                            val indented = applyLineIndent(TextFieldValue(toString(), selection), indent = !event.isShiftPressed)
+                            replace(0, length, indented.text)
+                            selection = indented.selection
+                        }
                         true
                     }
 
-                    else -> markdownShortcut(fieldValue, event)?.let { shortcut ->
-                        fieldValue = shortcut
-                        onValueChange(shortcut.text)
-                        true
-                    } ?: false
+                    else -> {
+                        val shortcut = markdownShortcut(TextFieldValue(state.text.toString(), state.selection), event)
+                        if (shortcut == null) {
+                            false
+                        } else {
+                            state.edit {
+                                replace(0, length, shortcut.text)
+                                selection = shortcut.selection
+                            }
+                            true
+                        }
+                    }
                 }
             }
             .onFocusChanged { focused = it.isFocused }
@@ -468,14 +501,15 @@ internal fun WeiSomeTextField(
             ),
         textStyle = LocalWeiSomeTextStyle.current.copy(color = WeiSomeColors.onSurface),
         cursorBrush = SolidColor(WeiSomeColors.primary),
-        minLines = minLines,
-        onTextLayout = {
-            textLayout = it
-            onTextLayout?.invoke(it)
+        onTextLayout = { getResult ->
+            getResult()?.let {
+                textLayout = it
+                onTextLayout?.invoke(it)
+            }
         },
-        decorationBox = { innerTextField ->
+        decorator = TextFieldDecorator { innerTextField ->
             Box(Modifier.fillMaxSize()) {
-                if (value.isEmpty() && placeholder != null) {
+                if (state.text.isEmpty() && placeholder != null) {
                     WeiSomeText(
                         text = placeholder,
                         style = WeiSomeTypography.bodyMedium,

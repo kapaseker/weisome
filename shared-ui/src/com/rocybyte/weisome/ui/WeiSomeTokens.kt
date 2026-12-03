@@ -49,9 +49,6 @@ internal object WeiSomeSizes {
 
     /** Minimum height of buttons and menu items. */
     val controlHeight = 40.dp
-
-    /** Round floating action button diameter (home FAB and medium icon buttons). */
-    val fabSize = 52.dp
 }
 
 /** Elevation tokens from DESIGN.md: faint tint-matched glows instead of heavy shadows. */

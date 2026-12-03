@@ -103,7 +103,6 @@ sizes:
   icon-small: 16px
   icon-medium: 20px
   control-height: 40px
-  fab: 52px
 elevation:
   glow: 8px
 spacing:
@@ -121,18 +120,11 @@ spacing:
 
 ## Brand & Style
 
-This design system is built upon the tension between clinical precision and exuberant energy. It adapts the "California Modernism" of Apple's ecosystem—characterized by immense white space and meticulous alignment—but injects it with a high-vibrancy chromatic soul. 
-
-The aesthetic style is **Minimalist-Glassmorphism**. It utilizes a pure white foundation to allow high-energy gradients in orange, blue, and lavender to pop with maximum luminosity. The emotional response is one of optimistic professionalism: the UI feels expensive and controlled, yet stays dynamic and forward-leaning. It is designed for premium consumer experiences, high-end creative tools, or modern fintech platforms that want to feel alive rather than institutional.
+WeiSome uses a quiet desktop workspace with compact toolbars, thin separators, and clear interaction states. Page headers share the surrounding background. White surfaces identify overlays and settings sections.
 
 ## Colors
 
-The palette rejects the "off-white" or "cream" trends in favor of a clinical **#FFFFFF** base. This creates a high-contrast environment where colors appear more saturated. 
-
-- **Primary & Secondary:** An electric blue and a sunset orange serve as the main action colors.
-- **Vibrancy Gradients:** These are not background fills but are used for "moments of delight"—active states, progress indicators, and hero illustrations.
-- **Accents:** Soft lavender provides a sophisticated tertiary bridge between the warm orange and cool blue.
-- **Neutrals:** Use a grayscale scale derived from cool blue-black to ensure legibility against the white background, avoiding muddy browns or warm grays.
+Use the existing Vivid Precision palette. Electric blue identifies primary actions, current selections, and focus. Orange and lavender remain accent colors. Red identifies destructive actions and failures. Use the neutral surface and text roles for the surrounding workspace.
 
 ## Typography
 
@@ -144,45 +136,32 @@ This design system uses **Plus Jakarta Sans** for its modern, geometric aperture
 
 ## Layout & Spacing
 
-The layout philosophy follows a **Fixed-Fluid Hybrid Grid**. Content is housed in a centered container (max 1280px) using a 12-column structure. 
-
-- **Whitespace:** Use aggressive vertical spacing (stack-lg/xl) between sections to maintain a minimalist, premium feel. 
-- **Rhythm:** All spacing is derived from a 4px/8px base unit. 
-- **Padding:** Elements like cards and buttons should have generous internal padding to avoid "crowding" the high-vibrancy content.
-
-## Elevation & Depth
-
-Depth in this design system is achieved through **Subtle Glassmorphism** and "Airy Shadows." 
-
-1.  **Backdrop Blurs:** Use `backdrop-filter: blur(20px)` on semi-transparent white surfaces (#FFFFFF80) for floating headers and modals.
-2.  **Thin Borders:** Every elevated container must have a 0.5px or 1px solid border. The border color should be a high-contrast, very light gray (or a low-opacity version of the primary color) to define the edge against the white background.
-3.  **Shadows:** Shadows should be almost imperceptible—very large blur radii (30px-60px), very low opacity (3-5%), and a slight Y-offset to simulate a distant light source. Avoid dark or heavy shadows.
-
-## Shapes
-
-The shape language is consistently **Rounded (Level 2)**. 
-
-- **Standard Elements:** Buttons and input fields use a 0.5rem (8px) radius.
-- **Containers:** Large cards and modals use a 1rem (16px) or 1.5rem (24px) radius to feel approachable and modern.
-- **Consistency:** Avoid pill-shapes for anything other than tags/chips to maintain the structural, grid-aligned integrity of the design system.
+Use 24dp page insets and 12dp spacing between toolbar groups. Separate headers and content sections with 1dp neutral rules. Between adjacent article rows, leave 2dp on each side of a 1dp neutral rule. Article rows use the page surface at rest, and their delete action appears on hover.
 
 ## Components
 
-### Buttons
-- **Primary:** High-vibrancy gradient fill (Sunset or Electric) with white text. No shadow, or a very faint tint-matched glow on hover.
-- **Secondary:** White background with a 1px high-contrast border and primary-colored text.
+| Component | Appearance and states |
+| --- | --- |
+| Buttons | Use a 40dp minimum target and 8dp corners. Primary actions use `primary` text or icons on `primary-fixed`, with `primary-fixed-dim` on hover. Quiet actions use `on-surface-variant` and gain a `surface-container-low` fill on hover. Disabled actions use 40% opacity. Destructive confirmation uses `error` and `on-error`. |
+| Interaction | Show a 2dp `primary` outline for keyboard focus. Pointer presses use a clipped ripple that clears on release or cancellation. Give icon-only buttons a localized hover tooltip and accessible name. |
+| Dialogs and feedback | Use a flat white surface and a 1dp `outline-variant` border. Dialogs use 12dp corners. Menus and snackbars use 8dp corners. |
+| Input fields | Use a light neutral resting surface, white on focus, and a 2dp `primary` focus border. |
+| Settings | Give each setting a white section with an 8dp radius, a 1dp `outline-variant` border, and 16dp inner padding. Place a 20dp primary SVG icon beside each section title. Keep the current value, slider, reset, and preview in the same section. Use a neutral inset surface for samples and a solid primary fill and thumb for sliders. |
 
-### Cards
-- **Style:** Pure white background, 1px border (#F2F2F7), and a soft "Airy" shadow. 
-- **Glass Variant:** Used for overlays; uses the 20px backdrop blur and a semi-transparent white fill.
+## Article Editor
 
-### Input Fields
-- **Style:** Subtle light gray background (#F9F9FB) that turns white on focus. 
-- **Focus State:** A 2px solid border using the Primary Electric Blue.
+The article toolbar shares the page background. A 1dp neutral rule separates the workspace from the toolbar. The toolbar uses the 24dp page inset, 12dp group gap, and 4dp gap between layout choices. The split stays equal, with a 12dp inset before the preview. The Markdown input follows the input focus treatment above.
 
-### Chips & Tags
-- **Style:** Small, high-contrast borders with a subtle tinted background (e.g., 10% opacity of the tag's color).
+These rules cover the application controls around the article. The CSS and SCSS references in `docs/theme/` inform the article themes. Compose renders the document using the selected Markdown and code themes, and WeChat export serializes their styles as inline CSS. Keep the existing backdrop for transparent article previews when changing toolbar surfaces.
 
-### Additional Components
-- **Progress Blurs:** Use blurred gradient orbs in the background of the page (z-index: -1) to provide "atmosphere" without interfering with the clean UI.
-- **Segmented Controls:** Apple-inspired toggles with a physical sliding white "pill" over a light gray track.
+| Control | Appearance and states |
+| --- | --- |
+| Article title | Use the `h3` text style and truncate long titles with an ellipsis. Hover shifts the label to `primary`. Clicking opens the article title dialog. |
+| Back and layout | 40dp targets with 8dp corners and 20dp icons. Default icons use `on-surface-variant`. Hover uses `surface-container-low`. The selected layout uses `primary-fixed` behind a `primary` icon. Show the localized name on hover and expose it to assistive technology. |
+| Copy | Place the 16dp copy icon before the label. Use `primary` text on `primary-fixed`, deepening the fill to `primary-fixed-dim` on hover. A disabled action uses 40% opacity. |
+| Theme selectors | Keep the current theme name visible. Use flat 40dp triggers and a white popup with a 1dp `outline-variant` border. Highlight the selected entry with `primary` text and a dot. |
+| Focus and press | Use a 2dp `primary` outline for keyboard focus. Pointer presses use a clipped ripple that clears on release or cancellation. |
+
+## Icons
+
+Author monochrome SVGs on a 24 × 24 viewBox with a 1.75-unit stroke, rounded caps and joins, and no background. Center the artwork optically. The three layout icons share an outer frame and use source lines, a central divider, or a preview heading to distinguish the modes. Compose applies the state color at render time.

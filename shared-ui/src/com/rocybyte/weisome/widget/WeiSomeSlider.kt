@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.rocybyte.weisome.ui.WeiSomeColors
@@ -116,7 +115,6 @@ internal fun WeiSomeSlider(
                 .offset(x = thumbSize / 2 + trackWidth * fraction)
                 .size(thumbSize)
                 .scale(if (hovered) 1.15f else 1f)
-                .shadow(4.dp, CircleShape, spotColor = WeiSomeColors.primary.copy(alpha = 0.3f))
                 .clip(CircleShape)
                 .background(WeiSomeColors.primary),
         )

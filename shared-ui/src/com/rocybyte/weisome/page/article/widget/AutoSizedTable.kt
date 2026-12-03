@@ -25,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -84,7 +85,10 @@ internal fun AutoSizedTable(block: MarkdownBlock.Table, styles: MarkdownPreviewS
                     }
                 }
             }
-            val metrics = MultiParagraphIntrinsics(text, style, placeholders, density, fontFamilyResolver, softWrap = true)
+            // Empty = 不显式指定格式化 locale,由文本引擎回退平台默认;仅影响 locale 敏感断行,不影响表格宽度测量结论。
+            val metrics = MultiParagraphIntrinsics(
+                text, style, placeholders, density, fontFamilyResolver, softWrap = true, defaultLocaleList = LocaleList.Empty,
+            )
             val min = ceil(metrics.minIntrinsicWidth).toInt() + cellPadding
             val preferred = ceil(metrics.maxIntrinsicWidth).toInt() + cellPadding
             return min..preferred.coerceAtLeast(min)

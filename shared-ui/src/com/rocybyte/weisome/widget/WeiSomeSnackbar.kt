@@ -20,8 +20,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.rocybyte.weisome.ui.WeiSomeBorders
 import com.rocybyte.weisome.ui.WeiSomeColors
@@ -32,7 +30,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 
 /** How long a snackbar stays on screen before dismissing itself. */
 private const val SNACKBAR_DURATION_MS = 3_000L
@@ -69,8 +66,7 @@ val LocalWeiSomeSnackbar = staticCompositionLocalOf<WeiSomeSnackbarState> {
 }
 
 /**
- * Bottom-center glass snackbar per the DESIGN.md overlay spec: semi-transparent white fill,
- * thin border, and a soft airy shadow. Slides in on [WeiSomeSnackbarState.show] and
+ * Bottom-center snackbar with a white surface and thin border. Slides in on [WeiSomeSnackbarState.show] and
  * auto-dismisses after a short delay.
  */
 @Composable
@@ -101,15 +97,9 @@ internal fun WeiSomeSnackbarHost(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .shadow(
-                    elevation = 32.dp,
-                    shape = WeiSomeShapes.large,
-                    spotColor = Color.Black.copy(alpha = 0.05f),
-                    ambientColor = Color.Black.copy(alpha = 0.05f),
-                )
-                .clip(WeiSomeShapes.large)
-                .background(Color.White.copy(alpha = 0.85f))
-                .border(WeiSomeBorders.thin, WeiSomeColors.cardBorder, WeiSomeShapes.large)
+                .clip(WeiSomeShapes.default)
+                .background(WeiSomeColors.surfaceContainerLowest)
+                .border(WeiSomeBorders.thin, WeiSomeColors.outlineVariant, WeiSomeShapes.default)
                 .padding(horizontal = 20.dp, vertical = WeiSomeSpacing.stackSmall),
         ) {
             WeiSomeText(

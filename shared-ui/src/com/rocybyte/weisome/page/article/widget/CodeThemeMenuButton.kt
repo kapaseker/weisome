@@ -2,12 +2,11 @@ package com.rocybyte.weisome.page.article.widget
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -28,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -57,6 +55,7 @@ import com.rocybyte.weisome.ui.WeiSomeSizes
 import com.rocybyte.weisome.ui.WeiSomeSpacing
 import com.rocybyte.weisome.ui.WeiSomeTypography
 import com.rocybyte.weisome.widget.WeiSomeText
+import com.rocybyte.weisome.widget.weiSomeControlSurface
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -98,17 +97,18 @@ internal fun CodeThemeMenuButton(
     var expanded by remember { mutableStateOf(false) }
 
     Box(modifier) {
-        // 工具栏内控件不用按钮边框,靠 hover 浅底提示可点,箭头表达下拉语义。
         val interactionSource = remember { MutableInteractionSource() }
-        val hovered by interactionSource.collectIsHoveredAsState()
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .clip(WeiSomeShapes.default)
-                .hoverable(interactionSource)
-                .clickable(interactionSource = interactionSource, indication = null, onClick = { expanded = true })
-                .background(if (hovered) WeiSomeColors.surfaceContainerLow else Color.Transparent)
-                .padding(horizontal = WeiSomeSpacing.stackSmall, vertical = WeiSomeSpacing.stackExtraSmall),
+                .heightIn(min = WeiSomeSizes.controlHeight)
+                .weiSomeControlSurface(interactionSource)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = LocalIndication.current,
+                    onClick = { expanded = true },
+                )
+                .padding(horizontal = WeiSomeSpacing.stackSmall),
         ) {
             Image(
                 painter = painterResource(Res.drawable.ic_code_pen),
@@ -166,7 +166,6 @@ private fun CodeThemeOption(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val hovered by interactionSource.collectIsHoveredAsState()
     val label = theme.displayName()
 
     Row(
@@ -174,13 +173,11 @@ private fun CodeThemeOption(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = WeiSomeSizes.controlHeight)
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .hoverable(interactionSource)
-            .background(
-                when {
-                    hovered -> WeiSomeColors.surfaceContainerLow
-                    else -> WeiSomeColors.surfaceContainerLowest
-                },
+            .weiSomeControlSurface(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                onClick = onClick,
             )
             .padding(horizontal = WeiSomeSpacing.stackSmall),
     ) {
