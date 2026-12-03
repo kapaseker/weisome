@@ -91,7 +91,7 @@ internal fun WechatArticleEditorScreen(
 
     Box(Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(WeiSomeSpacing.gutter),
+            modifier = Modifier.fillMaxSize().padding(start = WeiSomeSpacing.gutter, end = WeiSomeSpacing.gutter, bottom = WeiSomeSpacing.gutter),
             verticalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackSmall),
         ) {
             Row(
