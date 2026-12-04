@@ -35,7 +35,6 @@ import com.rocybyte.weisome.generated.resources.ic_article_back
 import com.rocybyte.weisome.generated.resources.ic_settings
 import com.rocybyte.weisome.generated.resources.ic_text_scale
 import com.rocybyte.weisome.generated.resources.ic_ui_scale
-import com.rocybyte.weisome.generated.resources.ic_window_controls
 import com.rocybyte.weisome.generated.resources.ic_window_left
 import com.rocybyte.weisome.generated.resources.ic_window_right
 import com.rocybyte.weisome.generated.resources.preview
@@ -127,7 +126,13 @@ internal fun SettingsContentScreen(
                     onReset = onResetUiScale,
                 )
             }
-            SettingsSection(stringResource(Res.string.window_controls), Res.drawable.ic_window_controls) {
+            SettingsSection(
+                stringResource(Res.string.window_controls),
+                when (windowControlsPosition) {
+                    WindowControlsPosition.Left -> Res.drawable.ic_window_left
+                    WindowControlsPosition.Right -> Res.drawable.ic_window_right
+                },
+            ) {
                 WindowControlsSettings(
                     position = windowControlsPosition,
                     onSelected = onWindowControlsSelected,
