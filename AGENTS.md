@@ -49,7 +49,7 @@
 - If verification fails because of the command/runtime/tooling itself, record the failure and skip further command-based verification for that task.
 - For documentation-only changes, review the diff for correctness and formatting; a project check is not required.
 - For UI changes with meaningful interaction risk, validate the affected flow in the desktop application or Compose Preview when available.
-- `kotlin run -m jvm-app --no-compose-hot-reload` launches the desktop app and blocks until it exits. The bare `kotlin run` fails because the project has two runnable application modules (`jvm-app`, `web-preview`); the default Compose Hot Reload mode additionally hangs forever without spawning the app JVM (Amper 0.14.1 is incompatible with Compose 1.13.0), so `--no-compose-hot-reload` is required until the toolchain ships a fix. Run it in the background: inspect the captured output for compile errors/warnings, then stop the process. Never wait on the running app in the foreground.
+- `kotlin run -m jvm-app` launches the desktop app and blocks until it exits. The bare `kotlin run` fails because the project has two runnable application modules (`jvm-app`, `web-preview`). Run it in the background: inspect the captured output for compile errors/warnings, then stop the process. Never wait on the running app in the foreground.
 - Use `kotlin check` instead of `kotlin run` when only compilation errors/warnings need to be inspected.
 - Add focused tests for new behavior and keep build output out of version control.
 
