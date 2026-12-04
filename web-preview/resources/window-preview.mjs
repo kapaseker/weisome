@@ -1,6 +1,5 @@
 const app = document.querySelector("#app");
 const size = document.querySelector("#window-size");
-const maximize = document.querySelector("#maximize");
 const closed = document.querySelector("#closed");
 const restore = document.querySelector("#restore");
 const dataToggle = document.querySelector("#toggle-test-data");
@@ -12,9 +11,6 @@ function setWindowHidden(hidden, message = "") {
     closed.textContent = message;
     closed.hidden = !hidden;
     size.disabled = hidden;
-    maximize.disabled = hidden;
-    document.querySelector("#minimize").disabled = hidden;
-    document.querySelector("#close").disabled = hidden;
     if (hidden) {
         setDataPanelOpen(false);
         restore.focus();
@@ -23,8 +19,7 @@ function setWindowHidden(hidden, message = "") {
 
 function setMaximized(maximized) {
     app.classList.toggle("maximized", maximized);
-    maximize.textContent = maximized ? "还原" : "最大化";
-    maximize.setAttribute("aria-pressed", String(maximized));
+    document.dispatchEvent(new Event("weisome-window-state-changed"));
 }
 
 function setDataPanelOpen(open) {
@@ -39,9 +34,9 @@ size.addEventListener("change", () => {
     setMaximized(false);
 });
 
-maximize.addEventListener("click", () => setMaximized(!app.classList.contains("maximized")));
-document.querySelector("#minimize").addEventListener("click", () => setWindowHidden(true, "应用窗口已最小化"));
-document.querySelector("#close").addEventListener("click", () => setWindowHidden(true, "应用窗口已关闭"));
+document.addEventListener("weisome-window-toggle-maximized", () => setMaximized(!app.classList.contains("maximized")));
+document.addEventListener("weisome-window-minimize", () => setWindowHidden(true, "应用窗口已最小化"));
+document.addEventListener("weisome-window-close", () => setWindowHidden(true, "应用窗口已关闭"));
 restore.addEventListener("click", () => {
     setWindowHidden(false);
     app.querySelector("canvas[tabindex]")?.focus();

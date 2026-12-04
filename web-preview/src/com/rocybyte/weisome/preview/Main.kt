@@ -27,6 +27,7 @@ import com.rocybyte.weisome.repository.settings.DisplaySettingsRepo
 import com.rocybyte.weisome.settings.DisplaySettings
 import com.rocybyte.weisome.storage.settings.WindowControlsPositionStore
 import com.rocybyte.weisome.ui.WeiSomeApp
+import com.rocybyte.weisome.widget.WindowControls
 import com.rocybyte.weisome.ui.WeiSomeAppRoot
 import kotlin.js.JsAny
 import kotlin.js.Promise
@@ -37,6 +38,7 @@ import org.jetbrains.compose.resources.Font
 import org.koin.core.context.startKoin
 import org.koin.dsl.module
 import org.w3c.dom.HTMLSelectElement
+import org.w3c.dom.events.Event
 
 /** Mounts the production UI with browser services and in-memory demonstration data. */
 fun main() {
@@ -47,6 +49,16 @@ fun main() {
     val windowControls = PreviewWindowControlsPositionStore()
     var forceCopyFailure = false
     var workspaceRevision by mutableIntStateOf(0)
+    var maximized by mutableStateOf(host.classList.contains("maximized"))
+    document.addEventListener("weisome-window-state-changed", {
+        maximized = host.classList.contains("maximized")
+    })
+    val previewWindowControls = WindowControls(
+        maximized = { maximized },
+        onClose = { document.dispatchEvent(Event("weisome-window-close")) },
+        onMinimize = { document.dispatchEvent(Event("weisome-window-minimize")) },
+        onToggleMaximized = { document.dispatchEvent(Event("weisome-window-toggle-maximized")) },
+    )
 
     startKoin {
         modules(uiModule, module {
@@ -100,7 +112,7 @@ fun main() {
 
         key(workspaceRevision) {
             WeiSomeAppRoot {
-                WeiSomeApp(fontFamily = chineseFallback)
+                WeiSomeApp(fontFamily = chineseFallback, windowControls = previewWindowControls)
             }
         }
     }
