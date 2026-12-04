@@ -166,6 +166,14 @@ function New-StagingDir {
         Copy-Item $src (Join-Path $InputDir $dest)
     }
     if ($missing) { throw "dependency jars not found in '$CacheDir' (run a build first): $($missing -join ', ')" }
+    # MSI cabinets store DOS timestamps (2-second granularity) and round jar mtimes
+    # up on install, which trips the AOT cache's per-jar timestamp check and makes
+    # the installed app silently fall back to no cache. Normalize every staged jar
+    # to an exact even second so the installed files keep identical mtimes.
+    Get-ChildItem $InputDir -Filter '*.jar' | ForEach-Object {
+        $t = $_.LastWriteTime
+        $_.LastWriteTime = $t.Date.AddSeconds([math]::Floor($t.TimeOfDay.TotalSeconds / 2) * 2)
+    }
     return $Modules.Count + $names.Count
 }
 
@@ -281,7 +289,7 @@ try {
     # $APPDIR resolves to the installed app directory at runtime, so the cache
     # survives a per-user install path different from the training path (verified:
     # -XX:AOTMode=on accepts the cache from a moved app-image).
-    Add-Content -Path $cfgFile -Value 'java-options=-XX:AOTCache=$APPDIR/WeiSome.aot'
+    Add-Content -Path $cfgFile -Value "java-options=-XX:AOTCache=`$APPDIR/$AppName.aot"
 
     & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi --name $AppName --app-version $version `
         --app-image $imageDir --dest $outDir --vendor $Vendor --description $Description `
