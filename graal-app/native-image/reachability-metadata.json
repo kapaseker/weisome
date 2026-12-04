@@ -1,0 +1,63 @@
+{
+  "reflection": [
+    {
+      "type": "java.lang.Thread",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "yield",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.awt.X11InputMethodBase",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "dispatchCommittedText",
+          "parameterTypes": [
+            "java.lang.String",
+            "long"
+          ]
+        },
+        {
+          "name": "flushText",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "sun.awt.X11InputMethod",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "dispatchComposedText",
+          "parameterTypes": [
+            "java.lang.String",
+            "int[]",
+            "int",
+            "int",
+            "int",
+            "long"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "sun.awt.X11.XInputMethod",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "getCurrentParentWindow",
+          "parameterTypes": []
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "glob": "composeResources/**"
+    }
+  ]
+}
