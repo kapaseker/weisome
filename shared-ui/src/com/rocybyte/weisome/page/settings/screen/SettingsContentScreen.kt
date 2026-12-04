@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -70,6 +71,7 @@ import com.rocybyte.weisome.ui.WeiSomeSizes
 import com.rocybyte.weisome.ui.WeiSomeSpacing
 import com.rocybyte.weisome.ui.WeiSomeTypography
 import com.rocybyte.weisome.widget.MediumIconButton
+import com.rocybyte.weisome.widget.WeiSomeRadioIconButton
 import com.rocybyte.weisome.widget.WeiSomePrimaryButton
 import com.rocybyte.weisome.widget.WeiSomeSecondaryButton
 import com.rocybyte.weisome.widget.WeiSomeSlider
@@ -141,14 +143,14 @@ private fun WindowControlsSettings(
     position: WindowControlsPosition,
     onSelected: (WindowControlsPosition) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackExtraSmall)) {
-        MediumIconButton(
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackExtraSmall)) {
+        WeiSomeRadioIconButton(
             onClick = { onSelected(WindowControlsPosition.Left) },
             painter = painterResource(Res.drawable.ic_window_left),
             contentDescription = stringResource(Res.string.window_controls_left),
             selected = position == WindowControlsPosition.Left,
         )
-        MediumIconButton(
+        WeiSomeRadioIconButton(
             onClick = { onSelected(WindowControlsPosition.Right) },
             painter = painterResource(Res.drawable.ic_window_right),
             contentDescription = stringResource(Res.string.window_controls_right),

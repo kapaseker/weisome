@@ -142,25 +142,27 @@ Use 24dp page insets and 12dp spacing between toolbar groups. Separate headers a
 
 | Component | Appearance and states |
 | --- | --- |
-| Buttons | Use a 40dp minimum target and 8dp corners. Primary actions use `primary` text or icons on `primary-fixed`, with `primary-fixed-dim` on hover. Quiet actions use `on-surface-variant` and gain a `surface-container-low` fill on hover. Disabled actions use 40% opacity. Destructive confirmation uses `error` and `on-error`. |
-| Interaction | Show a 2dp `primary` outline for keyboard focus. Pointer presses use a clipped ripple that clears on release or cancellation. Give icon-only buttons a localized hover tooltip and accessible name. |
+| Buttons | Use a 40dp minimum target and 8dp corners. Primary actions use a solid `primary` fill with `on-primary` text and icons; hover darkens the fill with an 8% black overlay. Reserve `primary-fixed` with `primary` content for persistent selected states, deepening to `primary-fixed-dim` on hover. Never use the selected-state fill for a primary action. Quiet actions use `on-surface-variant` and gain a `surface-container-low` fill on hover. Disabled actions use 40% opacity. Destructive confirmation uses `error` and `on-error`. |
+| Interaction | Show a 2dp `primary` outline for keyboard focus on quiet and selected controls; use a contrasting `on-primary` or `on-error` inset outline on filled actions. Pointer presses use a clipped ripple that clears on release or cancellation. Give icon-only buttons a localized hover tooltip and accessible name. |
 | Dialogs and feedback | Use a flat white surface and a 1dp `outline-variant` border. Dialogs use 12dp corners. Menus and snackbars use 8dp corners. |
 | Input fields | Use a light neutral resting surface, white on focus, and a 2dp `primary` focus border. |
 | Settings | Give each setting a white section with an 8dp radius, a 1dp `outline-variant` border, and 16dp inner padding. Place a 20dp primary SVG icon beside each section title. Keep the current value, slider, reset, and preview in the same section. Use a neutral inset surface for samples and a solid primary fill and thumb for sliders. |
 
+Common controls must be rendered through shared composables: `WeiSomePrimaryButton`, `WeiSomeSecondaryButton`, `WeiSomePrimaryIconButton`, `MediumIconButton` (quiet action), and `WeiSomeRadioIconButton` (persistent choice). Reuse the existing text-field and slider composables. Theme menus share their trigger, popup, and choice-row implementation within the article feature. Keep feature-specific content in feature components; do not duplicate interaction styling at call sites.
+
 ## Article Editor
 
-The article toolbar shares the page background. A 1dp neutral rule separates the workspace from the toolbar. The toolbar uses the 24dp page inset, 12dp group gap, and 4dp gap between layout choices. The split stays equal, with a 12dp inset before the preview. The Markdown input follows the input focus treatment above.
+The article toolbar shares the page background. A 1dp neutral rule separates the workspace from the toolbar. The toolbar uses the 24dp page inset, 12dp group gap, and 4dp gap between layout choices. The split stays equal, with a 12dp inset before the preview. Keep one editor and one preview pane mounted across all layout modes. Animate their shared boundary and widths over 220ms: split → editor keeps the editor's left edge fixed while it expands and the preview moves off the right edge; split → preview keeps the preview's right edge fixed while it expands and the editor moves off the left edge. Reverse these movements when returning to split. Clip motion to the content region; the toolbar stays fixed and visible throughout. Do not fade or slide the entire workspace as separate pages. The Markdown input follows the input focus treatment above.
 
 These rules cover the application controls around the article. The CSS and SCSS references in `docs/theme/` inform the article themes. Compose renders the document using the selected Markdown and code themes, and WeChat export serializes their styles as inline CSS. Keep the existing backdrop for transparent article previews when changing toolbar surfaces.
 
 | Control | Appearance and states |
 | --- | --- |
 | Article title | Use the `h3` text style and truncate long titles with an ellipsis. Hover shifts the label to `primary`. Clicking opens the article title dialog. |
-| Back and layout | 40dp targets with 8dp corners and 20dp icons. Default icons use `on-surface-variant`. Hover uses `surface-container-low`. The selected layout uses `primary-fixed` behind a `primary` icon. Show the localized name on hover and expose it to assistive technology. |
-| Copy | Place the 16dp copy icon before the label. Use `primary` text on `primary-fixed`, deepening the fill to `primary-fixed-dim` on hover. A disabled action uses 40% opacity. |
+| Back and layout | 40dp targets with 8dp corners and 20dp icons. Default icons use `on-surface-variant`. Hover uses `surface-container-low`. The selected layout uses `primary-fixed` behind a `primary` icon. Show the localized name on hover and expose it to assistive technology. Use radio-button semantics for mutually exclusive layout choices. |
+| Copy | Place the 16dp copy icon before the label. Use the shared primary button: `on-primary` text and icon on solid `primary`, darkening the fill with an 8% black overlay on hover. A disabled action uses 40% opacity. |
 | Theme selectors | Keep the current theme name visible. Use flat 40dp triggers and a white popup with a 1dp `outline-variant` border. Highlight the selected entry with `primary` text and a dot. |
-| Focus and press | Use a 2dp `primary` outline for keyboard focus. Pointer presses use a clipped ripple that clears on release or cancellation. |
+| Focus and press | Use a 2dp `primary` outline for keyboard focus on quiet and selected controls, and a contrasting inset outline on filled actions. Pointer presses use a clipped ripple that clears on release or cancellation. |
 
 ## Icons
 

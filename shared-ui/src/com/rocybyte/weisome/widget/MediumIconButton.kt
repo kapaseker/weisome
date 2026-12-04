@@ -30,10 +30,11 @@ import com.rocybyte.weisome.ui.WeiSomeColors
 import com.rocybyte.weisome.ui.WeiSomeShapes
 import com.rocybyte.weisome.ui.WeiSomeSizes
 import com.rocybyte.weisome.ui.WeiSomeSpacing
+import com.rocybyte.weisome.ui.weiSomeRipple
 import com.rocybyte.weisome.ui.WeiSomeTypography
 import kotlinx.coroutines.delay
 
-/** Renders a 40dp icon action with a localized name, ripple, and keyboard focus. */
+/** Renders a quiet icon action with a localized tooltip and keyboard focus. */
 @Composable
 internal fun MediumIconButton(
     onClick: () -> Unit,
@@ -41,7 +42,38 @@ internal fun MediumIconButton(
     contentDescription: String,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
-    emphasized: Boolean = false,
+) = WeiSomeIconButton(onClick, painter, contentDescription, enabled, modifier)
+
+/** Renders a solid primary icon action with contrasting content and press feedback. */
+@Composable
+internal fun WeiSomePrimaryIconButton(
+    onClick: () -> Unit,
+    painter: Painter,
+    contentDescription: String,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) = WeiSomeIconButton(onClick, painter, contentDescription, enabled, modifier, primaryAction = true)
+
+/** Renders one mutually exclusive icon choice, preserving its selection semantics and tint. */
+@Composable
+internal fun WeiSomeRadioIconButton(
+    onClick: () -> Unit,
+    painter: Painter,
+    contentDescription: String,
+    selected: Boolean,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+) = WeiSomeIconButton(onClick, painter, contentDescription, enabled, modifier, selected = selected)
+
+/** Renders a 40dp icon action with a localized name, ripple, and keyboard focus. */
+@Composable
+private fun WeiSomeIconButton(
+    onClick: () -> Unit,
+    painter: Painter,
+    contentDescription: String,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    primaryAction: Boolean = false,
     selected: Boolean? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -56,18 +88,27 @@ internal fun MediumIconButton(
         }
     }
 
-    val active = emphasized || selected == true
+    val color = when {
+        primaryAction -> WeiSomeColors.onPrimary
+        selected == true -> WeiSomeColors.primary
+        else -> WeiSomeColors.onSurfaceVariant
+    }
     Box(modifier) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(WeiSomeSizes.controlHeight)
                 .alpha(if (enabled) 1f else 0.4f)
-                .weiSomeControlSurface(interactionSource, active = active, enabled = enabled)
+                .weiSomeControlSurface(
+                    interactionSource,
+                    selected = selected == true,
+                    enabled = enabled,
+                    primaryAction = primaryAction,
+                )
                 .semantics { if (selected != null) this.selected = selected }
                 .clickable(
                     interactionSource = interactionSource,
-                    indication = LocalIndication.current,
+                    indication = if (primaryAction) weiSomeRipple(color) else LocalIndication.current,
                     enabled = enabled,
                     role = if (selected == null) Role.Button else Role.RadioButton,
                     onClick = onClick,
@@ -77,7 +118,7 @@ internal fun MediumIconButton(
                 painter = painter,
                 contentDescription = contentDescription,
                 modifier = Modifier.size(WeiSomeSizes.iconMedium),
-                colorFilter = ColorFilter.tint(if (active) WeiSomeColors.primary else WeiSomeColors.onSurfaceVariant),
+                colorFilter = ColorFilter.tint(color),
             )
         }
         if (wantsTooltip && tooltipReady) {

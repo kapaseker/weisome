@@ -49,6 +49,7 @@ import com.rocybyte.weisome.ui.WeiSomeColors
 import com.rocybyte.weisome.ui.WeiSomeSizes
 import com.rocybyte.weisome.ui.WeiSomeSpacing
 import com.rocybyte.weisome.ui.WeiSomeTypography
+import com.rocybyte.weisome.widget.WeiSomePrimaryIconButton
 import com.rocybyte.weisome.widget.MediumIconButton
 import com.rocybyte.weisome.widget.WeiSomeCircularProgressIndicator
 import com.rocybyte.weisome.widget.WeiSomeText
@@ -133,10 +134,9 @@ internal fun ArticleHomeScreen(
             }
         }
         if (state.isLoaded) {
-            MediumIconButton(
+            WeiSomePrimaryIconButton(
                 painter = painterResource(Res.drawable.ic_add),
                 contentDescription = stringResource(Res.string.article_create),
-                emphasized = true,
                 onClick = { showCreateDialog = true },
                 modifier = Modifier.align(Alignment.BottomEnd).padding(WeiSomeSpacing.gutter),
             )

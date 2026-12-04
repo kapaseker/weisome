@@ -1,5 +1,8 @@
 package com.rocybyte.weisome.page.article.screen
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.updateTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -11,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +69,7 @@ import com.rocybyte.weisome.ui.WeiSomeSpacing
 import com.rocybyte.weisome.ui.WeiSomeTypography
 import com.rocybyte.weisome.widget.LocalWeiSomeSnackbar
 import com.rocybyte.weisome.widget.MediumIconButton
+import com.rocybyte.weisome.widget.WeiSomeRadioIconButton
 import com.rocybyte.weisome.widget.WeiSomePrimaryButton
 import com.rocybyte.weisome.widget.WeiSomeText
 import com.rocybyte.weisome.widget.WeiSomeTextField
@@ -122,12 +129,6 @@ internal fun WechatArticleEditorScreen(
                         )
                         .padding(WeiSomeSpacing.stackExtraSmall),
                 )
-                if (layoutState.isLoaded) {
-                    ArticleLayoutSelector(
-                        selectedMode = layoutState.mode,
-                        onModeSelected = onLayoutModeSelected,
-                    )
-                }
                 WeiSomePrimaryButton(
                     onClick = onCopyAsHtml,
                     icon = painterResource(Res.drawable.ic_article_copy),
@@ -147,6 +148,7 @@ internal fun WechatArticleEditorScreen(
                     mode = layoutState.mode,
                     hint = hint,
                     onMarkdownChanged = onMarkdownChanged,
+                    onLayoutModeSelected = onLayoutModeSelected,
                     onCodeThemeSelected = onCodeThemeSelected,
                     onMarkdownThemeSelected = onMarkdownThemeSelected,
                     modifier = Modifier.fillMaxWidth().weight(1f),
@@ -203,9 +205,10 @@ private fun CopyStatusSnackbar(
 private fun ArticleLayoutSelector(
     selectedMode: ArticleLayoutMode,
     onModeSelected: (ArticleLayoutMode) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = Modifier.selectableGroup(),
+        modifier = modifier.selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackExtraSmall),
     ) {
         for (mode in ArticleLayoutMode.entries) {
@@ -214,7 +217,7 @@ private fun ArticleLayoutSelector(
                 ArticleLayoutMode.SPLIT -> Res.drawable.ic_article_split to Res.string.article_layout_split
                 ArticleLayoutMode.PREVIEW_ONLY -> Res.drawable.ic_article_preview to Res.string.article_layout_preview_only
             }
-            MediumIconButton(
+            WeiSomeRadioIconButton(
                 onClick = { onModeSelected(mode) },
                 painter = painterResource(icon),
                 contentDescription = stringResource(label),
@@ -231,17 +234,41 @@ private fun ArticleWorkspace(
     mode: ArticleLayoutMode,
     hint: String,
     onMarkdownChanged: (String) -> Unit,
+    onLayoutModeSelected: (ArticleLayoutMode) -> Unit,
     onCodeThemeSelected: (CodeThemeId) -> Unit,
     onMarkdownThemeSelected: (MarkdownThemeId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val editorScroll = rememberScrollState()
     val previewScroll = rememberScrollState()
+    val textLayout = remember { mutableStateOf<TextLayoutResult?>(null) }
+    val blockTops = remember(state.preview) { mutableStateMapOf<Int, Float>() }
+    val panes = updateTransition(mode, label = "Article panes")
+    val boundary by panes.animateFloat(transitionSpec = { tween(220) }, label = "Pane boundary") {
+        when (it) {
+            ArticleLayoutMode.EDITOR_ONLY -> 1f
+            ArticleLayoutMode.SPLIT -> 0.5f
+            ArticleLayoutMode.PREVIEW_ONLY -> 0f
+        }
+    }
+    val editorWidth by panes.animateFloat(transitionSpec = { tween(220) }, label = "Editor width") {
+        if (it == ArticleLayoutMode.EDITOR_ONLY) 1f else 0.5f
+    }
+    val previewWidth by panes.animateFloat(transitionSpec = { tween(220) }, label = "Preview width") {
+        if (it == ArticleLayoutMode.PREVIEW_ONLY) 1f else 0.5f
+    }
+    if (panes.currentState == ArticleLayoutMode.SPLIT && panes.targetState == ArticleLayoutMode.SPLIT) {
+        SplitScrollSync(editorScroll, previewScroll, textLayout, state.preview.blockRanges, blockTops)
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(WeiSomeSpacing.stackExtraSmall)) {
-        if (mode != ArticleLayoutMode.EDITOR_ONLY) {
+        Box(Modifier.fillMaxWidth()) {
+            ArticleLayoutSelector(
+                selectedMode = mode,
+                onModeSelected = onLayoutModeSelected,
+                modifier = Modifier.align(Alignment.Center),
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.align(Alignment.CenterEnd),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MarkdownThemeMenuButton(
@@ -254,48 +281,38 @@ private fun ArticleWorkspace(
                 )
             }
         }
-        Row(Modifier.fillMaxWidth().weight(1f)) {
-            when (mode) {
-                ArticleLayoutMode.EDITOR_ONLY -> ArticleEditor(
-                    state = state,
-                    hint = hint,
-                    onMarkdownChanged = onMarkdownChanged,
-                    modifier = Modifier.fillMaxSize(),
-                    scrollState = editorScroll,
-                )
-
-                ArticleLayoutMode.SPLIT -> {
-                    val textLayout = remember { mutableStateOf<TextLayoutResult?>(null) }
-                    // Re-created whenever the document changes so stale block positions never survive a re-parse.
-                    val blockTops = remember(state.preview) { mutableStateMapOf<Int, Float>() }
-                    SplitScrollSync(
-                        editorScroll = editorScroll,
-                        previewScroll = previewScroll,
-                        textLayout = textLayout,
-                        blockRanges = state.preview.blockRanges,
-                        blockTops = blockTops,
-                    )
+        Layout(
+            modifier = Modifier.fillMaxWidth().weight(1f).clipToBounds(),
+            content = {
+                Box(Modifier.fillMaxSize()) {
                     ArticleEditor(
                         state = state,
                         hint = hint,
                         onMarkdownChanged = onMarkdownChanged,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.fillMaxSize(),
                         scrollState = editorScroll,
                         onTextLayout = { textLayout.value = it },
                     )
+                }
+                Box(Modifier.fillMaxSize()) {
                     ArticlePreviewPane(
                         state = state,
                         scrollState = previewScroll,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.fillMaxSize(),
                         onBlockPositioned = { index, top -> blockTops[index] = top },
                     )
                 }
-
-                ArticleLayoutMode.PREVIEW_ONLY -> ArticlePreviewPane(
-                    state = state,
-                    scrollState = previewScroll,
-                    modifier = Modifier.fillMaxSize(),
-                )
+            },
+        ) { measurables, constraints ->
+            val width = constraints.maxWidth
+            val height = constraints.maxHeight
+            val seam = (width * boundary).roundToInt()
+            // Hidden panes keep a usable width and their composition, rather than shrinking to zero.
+            val editor = measurables[0].measure(Constraints.fixed((width * editorWidth).roundToInt(), height))
+            val preview = measurables[1].measure(Constraints.fixed((width * previewWidth).roundToInt(), height))
+            layout(width, height) {
+                if (seam > 0) editor.place(seam - editor.width, 0)
+                if (seam < width) preview.place(seam, 0)
             }
         }
     }

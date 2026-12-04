@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
 import com.rocybyte.weisome.ui.WeiSomeBorders
@@ -20,9 +21,10 @@ import com.rocybyte.weisome.ui.WeiSomeShapes
 @Composable
 internal fun Modifier.weiSomeControlSurface(
     interactionSource: MutableInteractionSource,
-    active: Boolean = false,
+    selected: Boolean = false,
     enabled: Boolean = true,
     destructive: Boolean = false,
+    primaryAction: Boolean = false,
 ): Modifier {
     val hovered by interactionSource.collectIsHoveredAsState()
     val focused by interactionSource.collectIsFocusedAsState()
@@ -30,8 +32,10 @@ internal fun Modifier.weiSomeControlSurface(
     val fill = when {
         destructive && enabled && hovered -> WeiSomeColors.error.copy(alpha = 0.9f)
         destructive -> WeiSomeColors.error
-        active && enabled && hovered -> WeiSomeColors.primaryFixedDim
-        active -> WeiSomeColors.primaryFixed
+        primaryAction && enabled && hovered -> lerp(WeiSomeColors.primary, Color.Black, 0.08f)
+        primaryAction -> WeiSomeColors.primary
+        selected && enabled && hovered -> WeiSomeColors.primaryFixedDim
+        selected -> WeiSomeColors.primaryFixed
         enabled && hovered -> WeiSomeColors.surfaceContainerLow
         else -> Color.Transparent
     }
@@ -39,7 +43,11 @@ internal fun Modifier.weiSomeControlSurface(
     return clip(shape)
         .background(fill)
         .then(
-            if (showFocus) Modifier.border(WeiSomeBorders.focusBorder, WeiSomeColors.primary, shape)
+            if (showFocus) Modifier.border(
+                WeiSomeBorders.focusBorder,
+                if (destructive) WeiSomeColors.onError else if (primaryAction) WeiSomeColors.onPrimary else WeiSomeColors.primary,
+                shape,
+            )
             else Modifier,
         )
 }

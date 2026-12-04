@@ -23,7 +23,7 @@ import com.rocybyte.weisome.ui.WeiSomeSpacing
 import com.rocybyte.weisome.ui.WeiSomeTypography
 import com.rocybyte.weisome.ui.weiSomeRipple
 
-/** Renders a tinted primary action or a red confirmation for a destructive action. */
+/** Renders a solid primary action or a red confirmation for a destructive action. */
 @Composable
 internal fun WeiSomePrimaryButton(
     text: String,
@@ -58,17 +58,22 @@ private fun WeiSomeButton(
     val interactionSource = remember { MutableInteractionSource() }
     val color = when {
         destructive -> WeiSomeColors.onError
-        emphasized -> WeiSomeColors.primary
+        emphasized -> WeiSomeColors.onPrimary
         else -> WeiSomeColors.onSurfaceVariant
     }
     Row(
         modifier = modifier
             .heightIn(min = WeiSomeSizes.controlHeight)
             .alpha(if (enabled) 1f else 0.4f)
-            .weiSomeControlSurface(interactionSource, emphasized, enabled, destructive)
+            .weiSomeControlSurface(
+                interactionSource,
+                enabled = enabled,
+                destructive = destructive,
+                primaryAction = emphasized,
+            )
             .clickable(
                 interactionSource = interactionSource,
-                indication = if (destructive) weiSomeRipple(color) else LocalIndication.current,
+                indication = if (destructive || emphasized) weiSomeRipple(color) else LocalIndication.current,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
