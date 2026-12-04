@@ -7,6 +7,8 @@
     Builds the JVM modules with the Kotlin Toolchain, stages the module jars and
     all resolved runtime dependency jars, then runs jpackage from the same JDK
     the toolchain used for compilation with a base CDS archive in the runtime.
+    Mirrors package-linux.sh: the app-image is trained first to produce an AOT
+    cache, then wrapped into the MSI.
 
     Output: build/package/out/WeiSome-<version>.msi
     The app version is read from jvm-app/module.yaml (publishing.version), the
@@ -237,13 +239,54 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Xshare:dump failed (exit $LASTEXITCODE)" }
     Write-Output "runtime with base CDS: $rtDir"
 
-    & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi --name $AppName --app-version $version `
+    # Two-stage like package-linux.sh: build an app-image, train the AOT cache with
+    # the exact classpath and options the packaged cfg passes at production time (the
+    # AOT cache consistency check requires both runs to match), then wrap the trained
+    # image into the MSI.
+    $imageRoot = Join-Path $Root 'build\package\image'
+    Remove-Item $imageRoot -Recurse -Force -ErrorAction SilentlyContinue
+    & (Join-Path $JdkHome 'bin\jpackage.exe') --type app-image --name $AppName --app-version $version `
         --input $inputDir --main-jar $MainJar --main-class $mainClass `
         --icon (Join-Path $Root 'jvm-app\assets\ic_app.ico') `
-        --dest $outDir --vendor $Vendor --description $Description `
-        --runtime-image $rtDir --java-options '--enable-native-access=ALL-UNNAMED' `
+        --dest $imageRoot --vendor $Vendor --description $Description `
+        --runtime-image $rtDir --java-options '--enable-native-access=ALL-UNNAMED'
+    if ($LASTEXITCODE -ne 0) { throw "jpackage app-image failed (exit $LASTEXITCODE)" }
+
+    $imageDir = Join-Path $imageRoot $AppName
+    $appDir = Join-Path $imageDir 'app'
+    $aotFile = Join-Path $appDir "$AppName.aot"
+    $cfgFile = Join-Path $appDir "$AppName.cfg"
+    Remove-Item $aotFile -ErrorAction SilentlyContinue
+
+    # Training run. The jpackage exe launcher hangs when -XX:AOTCacheOutput is set
+    # (its re-exec'd record child never finishes), so train with the bundled java.exe
+    # using the exact classpath, main class and options the cfg passes at production
+    # time; the resulting cache loads fine through the exe launcher.
+    # A throwaway user.home keeps ~/.weisome untouched; the app self-exits a few
+    # seconds after its window opens (weisome.startup.training).
+    $java = Join-Path $imageDir 'runtime\bin\java.exe'
+    $cp = ((Select-String -Path $cfgFile -Pattern '^app\.classpath=').Line |
+        ForEach-Object { $_.Substring('app.classpath='.Length).Replace('$APPDIR', $appDir) }) -join ';'
+    $cfgMainClass = (Select-String -Path $cfgFile -Pattern '^app\.mainclass=(.+)$').Matches[0].Groups[1].Value
+    $trainHome = Join-Path $imageRoot 'home'
+    New-Item -ItemType Directory -Force -Path $trainHome | Out-Null
+    $trainArgs = @("-Duser.home=$trainHome", '-Dweisome.startup.training=true',
+        '--enable-native-access=ALL-UNNAMED', "-XX:AOTCacheOutput=$aotFile", '-cp', $cp, $cfgMainClass)
+    $proc = Start-Process $java -ArgumentList $trainArgs -PassThru -NoNewWindow
+    if (-not $proc.WaitForExit(300000)) { $proc.Kill($true); throw 'AOT training run timed out' }
+    if ($proc.ExitCode -ne 0) { throw "AOT training run failed (exit $($proc.ExitCode))" }
+    if (-not (Test-Path $aotFile) -or (Get-Item $aotFile).Length -eq 0) { throw "AOT cache not produced: $aotFile" }
+    Write-Output ("AOT cache: {0} ({1:N1} MB)" -f $aotFile, ((Get-Item $aotFile).Length / 1MB))
+
+    # $APPDIR resolves to the installed app directory at runtime, so the cache
+    # survives a per-user install path different from the training path (verified:
+    # -XX:AOTMode=on accepts the cache from a moved app-image).
+    Add-Content -Path $cfgFile -Value 'java-options=-XX:AOTCache=$APPDIR/WeiSome.aot'
+
+    & (Join-Path $JdkHome 'bin\jpackage.exe') --type msi --name $AppName --app-version $version `
+        --app-image $imageDir --dest $outDir --vendor $Vendor --description $Description `
         --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
-    if ($LASTEXITCODE -ne 0) { throw "jpackage failed (exit $LASTEXITCODE)" }
+    if ($LASTEXITCODE -ne 0) { throw "jpackage msi failed (exit $LASTEXITCODE)" }
 
     $msi = Get-Item (Join-Path $outDir "$AppName-$version.msi")
     Write-Output ("artifact: {0} ({1:N1} MB)" -f $msi.FullName, ($msi.Length / 1MB))
