@@ -48,7 +48,7 @@
 - If verification fails because of code compilation or source errors, fix the code and rerun the command.
 - If verification fails because of the command/runtime/tooling itself, record the failure and skip further command-based verification for that task.
 - For documentation-only changes, review the diff for correctness and formatting; a project check is not required.
-- For UI changes with meaningful interaction risk, validate the affected flow in the desktop application or Compose Preview when available.
+- For UI changes, validate the affected appearance and interactions in the browser-based prototype first. Launch the desktop application only for behavior the prototype cannot verify, and state which behavior requires desktop verification.
 - `kotlin run -m jvm-app` launches the desktop app and blocks until it exits. The bare `kotlin run` fails because the project has two runnable application modules (`jvm-app`, `web-preview`). Run it in the background: inspect the captured output for compile errors/warnings, then stop the process. Never wait on the running app in the foreground.
 - Use `kotlin check` instead of `kotlin run` when only compilation errors/warnings need to be inspected.
 - Add focused tests for new behavior and keep build output out of version control.
