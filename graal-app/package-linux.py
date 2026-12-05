@@ -21,37 +21,41 @@ for name, digest in manifest["inputs"].items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest, f"Rebuild image: {name} changed"
 assert hashlib.sha256((image / "weisome-graal").read_bytes()).hexdigest() == manifest["binary_sha256"]
 version_text = (root / "jvm-app/module.yaml").read_text(encoding="utf-8").split("  publishing:", 1)[1]
+recipe = (root / "package-linux.sh").read_text(encoding="utf-8")
+app_name = re.search(r"^AppName='([^']+)'$", recipe, re.M).group(1)
+description = re.search(r"^Description='([^']+)'$", recipe, re.M).group(1)
 version = re.search(r"^    version: ([0-9]+\.[0-9]+\.[0-9]+)\s*$", version_text, re.M).group(1)
 work = base / "distribution"
 if work.exists():
     shutil.rmtree(work)
 prefix = work / "WeiSome-native"
 app = prefix / "lib/weisome-native"
-doc = prefix / "share/doc/weisome-native"
+doc = prefix / "share/doc/weisome"
 for p in [prefix / "bin", app / "lib", doc, prefix / "share/applications", prefix / "share/icons/hicolor/256x256/apps"]:
     p.mkdir(parents=True, exist_ok=True)
-shutil.copy2(root / "graal-app/launcher-linux.sh", prefix / "bin/weisome-native")
-(prefix / "bin/weisome-native").chmod(0o755)
+shutil.copy2(root / "graal-app/launcher-linux.sh", prefix / "bin" / app_name)
+(prefix / "bin" / app_name).chmod(0o755)
 shutil.copy2(image / "weisome-graal", app / "weisome-graal")
 for library in image.glob("*.so"):
     shutil.copy2(library, app / library.name)
 assert (app / "libjvm.so").stat().st_size < 100_000, "Expected Native Image shim, not a full JVM library"
 shutil.copy2(nik / "lib/libjawt.so", app / "lib/libjawt.so")
-shutil.copy2(root / "jvm-app/assets/ic_app.png", prefix / "share/icons/hicolor/256x256/apps/weisome-native.png")
-(prefix / "share/applications/weisome-native.desktop").write_text("""[Desktop Entry]
-Type=Application
-Name=WeiSome (Native)
-Comment=Markdown editor for WeChat Official Account formatting
-Exec=weisome-native
-Icon=weisome-native
+shutil.copy2(root / "jvm-app/assets/ic_app.png", prefix / "lib" / f"{app_name}.png")
+(prefix / f"lib/weisome-{app_name}.desktop").write_text(f"""[Desktop Entry]
+Name={app_name}
+Comment={description}
+Exec=/opt/weisome/bin/{app_name}
+Icon=/opt/weisome/lib/{app_name}.png
 Terminal=false
+Type=Application
 Categories=Utility;TextEditor;
+MimeType=
 """, encoding="utf-8")
 (doc / "README.txt").write_text("""WeiSome Native for Linux x64
-Run bin/weisome-native from the extracted directory. No Java installation is required.
+Run bin/WeiSome from the extracted directory. No Java installation is required.
 Requires an X11 desktop (or XWayland), standard Linux graphics/font libraries, and glibc.
 Default data: ~/.weisome, shared with the JVM edition. Verification uses a separate test home.
-This package is built independently; it does not replace the existing JVM application.
+This native build upgrades the same weisome package as the JVM edition.
 """, encoding="utf-8")
 licenses = doc / "licenses"
 shutil.copytree(nik / "legal", licenses / "jdk", symlinks=False)
@@ -96,19 +100,22 @@ release = {"version": version, "architecture": "amd64", "depends": depends, "bui
 checksums = {str(p.relative_to(prefix)): hashlib.sha256(p.read_bytes()).hexdigest() for p in prefix.rglob("*") if p.is_file()}
 (doc / "SHA256SUMS").write_text("".join(f"{digest}  {name}\n" for name, digest in sorted(checksums.items())), encoding="utf-8")
 debroot = work / "deb"
-shutil.copytree(prefix, debroot / "usr")
+shutil.copytree(prefix, debroot / "opt/weisome")
+(debroot / "usr/share/applications").mkdir(parents=True)
+shutil.copy2(prefix / f"lib/weisome-{app_name}.desktop", debroot / f"usr/share/applications/weisome-{app_name}.desktop")
 (debroot / "DEBIAN").mkdir()
-size_kib = sum(p.stat().st_size for p in (debroot / "usr").rglob("*") if p.is_file()) // 1024
-(debroot / "DEBIAN/control").write_text(f"""Package: weisome-native
+size_kib = sum(p.stat().st_size for p in (debroot / "opt/weisome").rglob("*") if p.is_file()) // 1024
+(debroot / "DEBIAN/control").write_text(f"""Package: weisome
 Version: {version}
 Architecture: amd64
 Maintainer: rocybyte
 Section: utils
 Priority: optional
 Depends: {depends}
+Conflicts: weisome-native
+Replaces: weisome-native
 Installed-Size: {size_kib}
-Description: WeiSome Native desktop Markdown editor
- Native Image edition for WeChat Official Account formatting.
+Description: {description}
 """, encoding="utf-8")
 output = base / "out"
 output.mkdir(exist_ok=True)
