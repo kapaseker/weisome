@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(prefix='weisome-identity-') as directory:
     subprocess.run(['dpkg-deb', '-x', str(deb), str(prefix)], check=True)
     desktop = prefix / 'usr/share/applications/weisome-WeiSome.desktop'
     text = desktop.read_text(encoding='utf-8')
-    for field in ['Name=WeiSome', f'Comment={description}', 'Exec=/opt/weisome/bin/WeiSome', 'Icon=/opt/weisome/lib/WeiSome.png']:
+    for field in ['Name=WeiSome', f'Comment={description}', 'Exec=/opt/weisome/bin/WeiSome', 'Icon=/opt/weisome/lib/WeiSome.png', 'StartupWMClass=com-rocybyte-weisome-MainKt']:
         assert field in text.splitlines(), field
     assert (prefix / 'opt/weisome/bin/WeiSome').is_file()
     assert hashlib.sha256((prefix / 'opt/weisome/lib/WeiSome.png').read_bytes()).digest() == hashlib.sha256((root / 'jvm-app/assets/ic_app.png').read_bytes()).digest()

@@ -47,6 +47,7 @@ Name={app_name}
 Comment={description}
 Exec=/opt/weisome/bin/{app_name}
 Icon=/opt/weisome/lib/{app_name}.png
+StartupWMClass=com-rocybyte-weisome-MainKt
 Terminal=false
 Type=Application
 Categories=Utility;TextEditor;

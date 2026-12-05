@@ -172,6 +172,8 @@ printf '%s\n' 'java-options=-XX:AOTCache=$APPDIR/WeiSome.aot' >> "$image/lib/app
 # jpackage localizes the placeholder desktop Categories by locale ("Unknown"/"未知"), which is
 # not a valid freedesktop category; pin it to real ones.
 sed -i 's/^Categories=.*/Categories=Utility;TextEditor;/' "$image/lib/weisome-WeiSome.desktop"
+# Match the AWT window class so Cinnamon groups windows under the application icon.
+printf '%s\n' 'StartupWMClass=com-rocybyte-weisome-MainKt' >> "$image/lib/weisome-WeiSome.desktop"
 dpkg-deb -b "$tmp/package" "$deb" >/dev/null
 
 echo "artifact: $deb ($(du -h "$deb" | cut -f1))"
