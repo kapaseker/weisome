@@ -64,31 +64,31 @@ fun WeiSomeApp(
     val systemDensity = LocalDensity.current
     val backStack = rememberNavBackStack(navigationStateConfiguration, ArticleHomeRoute)
 
-    Column(modifier = Modifier.fillMaxSize().background(WeiSomeColors.background)) {
-        PlatformWindowDraggableArea(onDoubleClick = windowControls.onToggleMaximized) {
-            WindowTitleBar(
-                maximized = windowControls.maximized(),
-                controlsPosition = windowControlsPosition,
-                onClose = windowControls.onClose,
-                onMinimize = windowControls.onMinimize,
-                onToggleMaximized = windowControls.onToggleMaximized,
-            )
-        }
+    val textScale = selectedTextScale(systemDensity.density, textScaleState.userScale)
+    val uiScale = selectedUiScale(uiScaleState.userScale)
 
-        if (!textScaleState.isLoaded || !uiScaleState.isLoaded) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center,
-            ) {
-                WeiSomeCircularProgressIndicator()
+    WeiSomeTheme(textScale = textScale, uiScale = uiScale, fontFamily = fontFamily) {
+        Column(modifier = Modifier.fillMaxSize().background(WeiSomeColors.background)) {
+            PlatformWindowDraggableArea(onDoubleClick = windowControls.onToggleMaximized) {
+                WindowTitleBar(
+                    maximized = windowControls.maximized(),
+                    controlsPosition = windowControlsPosition,
+                    onClose = windowControls.onClose,
+                    onMinimize = windowControls.onMinimize,
+                    onToggleMaximized = windowControls.onToggleMaximized,
+                )
             }
-            return@Column
-        }
 
-        val textScale = selectedTextScale(systemDensity.density, textScaleState.userScale)
-        val uiScale = selectedUiScale(uiScaleState.userScale)
+            if (!textScaleState.isLoaded || !uiScaleState.isLoaded) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    WeiSomeCircularProgressIndicator()
+                }
+                return@Column
+            }
 
-        WeiSomeTheme(textScale = textScale, uiScale = uiScale, fontFamily = fontFamily) {
             val snackbarState = remember { WeiSomeSnackbarState() }
             CompositionLocalProvider(LocalWeiSomeSnackbar provides snackbarState) {
                 Box(modifier = Modifier.fillMaxSize()) {
