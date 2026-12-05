@@ -17,6 +17,7 @@ nik = Path(os.environ.get("GRAALVM_HOME", "/opt/bellsoft/liberica-vm-25.0.5.1-op
 base = root / "build/graal-app"
 image = base / "optimized"
 manifest = json.loads((image / "build-manifest.json").read_text(encoding="utf-8"))
+assert manifest["entry_point"] == "com.rocybyte.weisome.MainKt", "Release must use the original application entry"
 for name, digest in manifest["inputs"].items():
     assert hashlib.sha256((root / name).read_bytes()).hexdigest() == digest, f"Rebuild image: {name} changed"
 assert hashlib.sha256((image / "weisome-graal").read_bytes()).hexdigest() == manifest["binary_sha256"]

@@ -1,91 +1,63 @@
-# Linux Native Image
+# Linux Native Image 打包
 
-`graal-app` 提供独立的 Linux x64 入口，复用现有 contracts、data、shared-ui。原有功能源码和 OpenJDK 发布脚本保持不动，project.yaml 只增加模块注册。
+正式 Native 镜像直接使用原 `jvm-app` 的源码、JAR 和 `com.rocybyte.weisome.MainKt` 入口。此目录仅保存构建配置、打包和测试，不再注册为 Kotlin 模块；不复制窗口宿主，不修改业务、UI 或原 JVM 发布流程。
 
-## 构建发布产物
+## 三个发布脚本
 
-```bash
-bash graal-app/package-linux.sh
-```
+| 文件 | 职责 |
+|---|---|
+| build-linux.py | 离线检查/构建原应用、收集运行依赖、编译 Native Image，最后调用归档打包器 |
+| package-linux.py | 校验构建输入，生成运行目录、DEB、tar.xz 和校验值 |
+| launcher-linux.sh | 随产物运行，按自身位置设置 java.home 和原生库路径 |
 
-该命令依次进行模块检查、离线构建、收集本地运行时依赖、优化 Native Image 编译和打包。需要事先已有 Kotlin CLI/项目依赖、BellSoft NIK、bubblewrap、Python 3、binutils/dpkg-dev、dpkg-deb、tar。缺项会失败，不会自动下载安装。NIK 默认路径是 `/opt/bellsoft/liberica-vm-25.0.5.1-openjdk25`，可用 `GRAALVM_HOME` 指定已安装版本。
-
-产物位于 `build/graal-app/`：
-
-- `distribution/WeiSome-native/`：可搬移运行目录。
-- `out/WeiSome-native-<版本>-linux-x64.tar.xz`：免安装归档。
-- `out/weisome-native_<版本>_amd64.deb`：Native 构建的 DEB（安装身份与 JVM 版一致）。
-- `out/SHA256SUMS`：两个归档的 SHA256 校验值。
-
-版本读取自 jvm-app/module.yaml 的 publishing.version。DEB 的包名是 `weisome`，安装到 `/opt/weisome`，桌面项沿用 `weisome-WeiSome.desktop`、原名称、描述和绝对图标路径，用于升级/替换 JVM 版。文件名中的 native 只区分构建产物，不代表安装成第二个应用。构建脚本只生成归档，不安装或发布。
-
-解压 tar.xz 后运行：
+完整构建：
 
 ```bash
-./WeiSome-native/bin/WeiSome
+python3 graal-app/build-linux.py
 ```
 
-运行机器不需要 Java/NIK，需要 Linux x64、glibc 2.34 或更新版本，以及 X11/XWayland、字体和图形系统库。DEB 的依赖由本机 ELF 符号和包数据库推导。默认文章及设置仍位于 `~/.weisome`，与 JVM 版使用相同目录。
+需要本机已有项目固定版本的 Kotlin CLI/依赖、JDK 25、BellSoft NIK、bubblewrap、Python 3.12+、binutils/dpkg-dev、dpkg-deb 和 tar。缺项会停止，不会自动安装或下载。构建中的 Kotlin CLI 被物理断网，只开放明确的项目/临时目录和已有缓存写入。
 
-## 验证归档独立性
+可通过 GRAALVM_HOME 指定已有 NIK，KOTLIN_CLI_JAVA_HOME 指定已有编译 JDK，KOTLIN_SHARED_CACHE 指定现有缓存。默认 NIK 路径为 `/opt/bellsoft/liberica-vm-25.0.5.1-openjdk25`。发布镜像固定使用 -O2、-march=compatibility、4个编译线程和8GiB构建堆。
 
-```bash
-python3 graal-app/test/package_linux_smoke.py
-```
+## 产物及安装身份
 
-先执行 `python3 graal-app/test/package_identity_test.py` 检查安装身份、描述及图标一致性。验证会解压两个归档，搬移至含中文和空格的路径，检查校验值，并在隔离命名空间内屏蔽本机 JDK/NIK、源码、Kotlin 和 Skiko 缓存。分别运行界面启动、生产仓储写入/预览/本地 HTML 剪贴板断言及第二进程重开，共六项检查。使用独立临时数据，不安装 DEB；剪贴板验证结束时尝试恢复原内容。需要现有 X11 会话及 bubblewrap 的命名空间能力。
+版本取自原 jvm-app/module.yaml 的 publishing.version。输出位于 build/graal-app：
 
-## 模块边界与 metadata
+- distribution/WeiSome-native/：可搬移运行目录。
+- out/WeiSome-native-<版本>-linux-x64.tar.xz：免安装归档。
+- out/weisome-native_<版本>_amd64.deb：Native 构建的 DEB。
+- out/SHA256SUMS：归档校验值。
 
-- Main.kt 使用原 public uiModule/platformDataModule；页面、导航、ViewModel、仓储和 Storage 均复用，不复制业务/UI。
-- Window.kt、WindowBounds.kt 是独立窗口宿主：旧宿主的 internal/private 边界保持不动，因此复制这部分平台代码并改包名。窗口逻辑修复需要注意同步两份宿主。
-- native-image/collected 是已验证的 agent 基线；native-image/reachability-metadata.json 补充 Compose 全量资源和 X11 输入法 JNI 回调。发布构建不再依赖 build 中的临时采集结果。
-- NIK/依赖升级或增加动态路径后需重新采集并验证；基线版本及来源见 collected/README.md。
-- 原生运行库保留 Native Image 生成的 libjava.so/libjvm.so shim；只补充已有 NIK 的 JAWT，不捆绑完整 JDK。
+解压后运行 `WeiSome-native/bin/WeiSome`。运行机器不需要 JDK/NIK，需要Linux x64、glibc 2.34或更新版本，以及X11/XWayland、字体和图形系统库。DEB依赖由本机ELF和包数据库推导。
 
-补采及验证新 metadata：
+DEB共用原weisome包名，安装到/opt/weisome，沿用weisome-WeiSome.desktop、名称、描述和绝对图标路径。文件名中的native只区分构建附件，不代表第二个应用。默认数据仍是~/.weisome。
 
-```bash
-bash graal-app/native-linux.sh collect
-bash graal-app/smoke-linux.sh agent
-GRAAL_EXTRA_METADATA="$PWD/build/graal-app/metadata" bash graal-app/native-linux.sh build
-bash graal-app/smoke-linux.sh native
-```
-
-确认新增条目、路径及运行结果后再更新 collected 基线，不直接把机器相关 agent 输出当成发布配置。
-
-## 日常验证入口
-
-```bash
-bash graal-app/kotlin-offline.sh check -m graal-app
-bash graal-app/native-linux.sh build-optimized
-GRAAL_NATIVE_IMAGE_DIR="$PWD/build/graal-app/optimized" bash graal-app/smoke-linux.sh native
-GRAAL_NATIVE_IMAGE_DIR="$PWD/build/graal-app/optimized" bash graal-app/open-linux.sh open
-bash graal-app/open-linux.sh close
-```
-
-open 使用独立 manual-home 和日志，不启用三秒退出；close 只请求本次测试窗口正常关闭。smoke 使用带 .graal-smoke 标记的独立目录，通过两个进程验证中文文章及布局恢复，并验证预览和本地 HTML flavor。实际公众号粘贴与输入法仍需要人工验证。
-
-kotlin-offline.sh 通过现有 bubblewrap 断网，只开放项目、/tmp 和明确的已有构建缓存写入。普通开发仍可使用原 jvm-app 入口，不更改全局 JDK。stage-linux.sh 沿用原 package-linux.sh 的收集规则；单独运行它前应先构建所有 JVM 模块，发布总入口已包含这一步。
-
-## 性能证据和调研
-
-```bash
-python3 graal-app/benchmark-linux.py prepare
-python3 graal-app/benchmark-linux.py train
-python3 graal-app/benchmark-linux.py measure
-```
-
-需先构建优化镜像并通过 smoke 生成隔离样本数据。基准比较同一宿主的 OpenJDK、重新训练的 JDK AOT 和 Native Image O2；每种预热2次、正式7次，统一16/512 MiB堆。记录首页加载、两个Compose帧和一次AWT队列调度后的就绪代理指标，以及5秒后RSS/PSS。文件缓存已热，不代表机器重启后的冷启动或编辑吞吐。prepare拒绝覆盖已有基准运行时；输入改变后需清理独立基准目录重新训练。
-
-probe-linux.sh 仅保留首次已有JAR实验的历史复现，不属于发布流程。全部二进制、临时用户数据和日志都位于忽略的build目录；没有把构建产物加入版本控制。
-
-## 替换已有安装
-
-修正版与JVM版共用包名weisome。若已安装早期的独立weisome-native测试包，使用APT处理迁移：
+若安装过早期weisome-native测试包，用APT处理升级/替换：
 
 ```bash
 sudo apt install --reinstall ./build/graal-app/out/weisome-native_0.1.5_amd64.deb
 ```
 
-APT会升级/重装weisome，并根据Conflicts/Replaces移除早期weisome-native包。代码和构建流程仍独立，应用名称、描述、图标和用户数据目录保持一致。构建/验证脚本不会代替用户执行安装。
+构建器不会执行安装。package-linux.py可单独重新归档，但会拒绝输入JAR或metadata已变化的陈旧镜像。
+
+## 测试与正式镜像分离
+
+```bash
+python3 graal-app/test/package_identity_test.py
+python3 graal-app/test/package_linux_smoke.py
+```
+
+归档测试屏蔽本机JDK/NIK、源码和依赖缓存，在中文/空格路径下验证两个正式包的启动，并检查正式入口及没有Graal专用应用类。已有JVM AOT训练退出逻辑仍属于原应用；本次不再增加任何Graal诊断分支。
+
+持久化、预览和本地HTML剪贴板检查由 test/NativeRepositorySmoke.java 执行。测试驱动用已有JDK编译它，并生成独立的测试原生镜像；它不会加入应用JAR、生产classpath或发布归档。两个独立测试进程分别写入和重开数据。
+
+默认共四项隔离检查：正式tar启动、正式DEB启动、测试专用镜像写入/预览/剪贴板、第二测试进程读回。后两项证明同一组生产仓储库在Native环境下工作，不冒充正式应用内部的自动化UI测试。输入法、编辑交互及公众号实际粘贴仍需真实界面验收。
+
+测试需要已有X11会话、wmctrl和bwrap能力，所有数据在临时目录。可用 --kind portable/deb/repositories 定位单类检查。首次构建测试镜像需要额外编译时间；之后在测试源码和生产构建输入未变时复用。
+
+## 必需的兼容配置
+
+native-image/collected 保存已验证、无本机绝对路径的metadata基线；上层 reachability-metadata.json 补充Compose资源及X11输入法JNI回调。这些是运行兼容配置，保留在发布构建中。运行库保留Native Image生成的小型libjava/libjvm shim，只补充已有NIK的JAWT，不捆绑完整JDK。
+
+依赖/NIK升级或新增动态路径时，用NIK tracing agent对原入口和独立测试程序采集。可设置GRAAL_EXTRA_METADATA指向候选目录后重新构建、回归，再审核更新基线。原先的实验、性能探针和开关窗口脚本已删除，正式包没有weisome.graal.smoke或readyFile测试模式。

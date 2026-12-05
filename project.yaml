@@ -1,7 +1,6 @@
 modules:
   - contracts
   - data
-  - graal-app
   - highlights
   - jvm-app
   - shared-ui
