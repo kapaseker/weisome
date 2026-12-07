@@ -1,3 +1,5 @@
+<img src="shared-ui/composeResources/drawable/ic_app.png" alt="WeiSome logo" width="128" />
+
 # WeiSome
 
 WeiSome 是一个桌面 Markdown 写作工具：输入文章内容，实时查看排版效果，然后一键复制为可粘贴到微信公众号编辑器的 HTML。
