@@ -819,7 +819,9 @@ internal val ChocolatePreviewStyles = MarkdownPreviewStyles(
         // WeiSome: h1 is 24sp with the shared 1.5 line height (36sp, even). The top margin descends
         // 28/24/20/16/12/8 and the bottom 14/12/10/8/6/4 (even, 4px/2px steps) so higher levels sit
         // further from the preceding content; the export's 5px padding-bottom folds into the bottom.
-        HeadingSpec(24f, FontWeight.Bold, 28, 14, borderLeft = false, borderWidth = 0.dp, borderBottom = true, muted = false, lineHeightMultiplier = 1.5f, borderBottomWidth = 5.dp),
+        // The 5dp gap reproduces the stylesheet's shared heading padding-bottom, which the export
+        // keeps between the text and the 5px border; the line box's own leading is too small there.
+        HeadingSpec(24f, FontWeight.Bold, 28, 14, borderLeft = false, borderWidth = 0.dp, borderBottom = true, muted = false, lineHeightMultiplier = 1.5f, borderBottomWidth = 5.dp, borderBottomGap = 5.dp),
         HeadingSpec(20f, FontWeight.Bold, 24, 12, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
         HeadingSpec(18f, FontWeight.Bold, 20, 10, borderLeft = true, borderWidth = 5.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
         HeadingSpec(17f, FontWeight.Bold, 16, 8, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.5f),
