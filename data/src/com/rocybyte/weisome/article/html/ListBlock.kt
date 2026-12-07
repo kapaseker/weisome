@@ -11,7 +11,12 @@ internal fun renderListBlock(block: MarkdownBlock.ListBlock, styles: MarkdownExp
 private fun renderNestedList(block: MarkdownBlock.ListBlock, styles: MarkdownExportStyles): String =
     renderList(block, styles.nestedListCss, styles)
 
-/** Renders one list level; nested items recurse with the nested margin override. */
+/**
+ * Renders one list level; nested items recurse with the nested margin override.
+ * Item text styles move onto a wrapping `<section>` (mdnice pattern): the WeChat editor splits a
+ * `<li>` with several direct inline children into one paragraph per child, so all inline content
+ * must sit under a single block child.
+ */
 private fun renderList(block: MarkdownBlock.ListBlock, containerCss: String, styles: MarkdownExportStyles): String {
     val tag = if (block.ordered) "ol" else "ul"
     val items = block.items.joinToString("") { item ->
@@ -20,14 +25,14 @@ private fun renderList(block: MarkdownBlock.ListBlock, containerCss: String, sty
         } else {
             styles.listItemCss
         }
-        val taskCss = if (item.task != null) styles.taskItemPrefixCss else ""
+        val liCss = if (item.task != null) " style=\"${styles.taskItemPrefixCss}\"" else ""
         val marker = when (item.task) {
             true -> "\u2611 "
             false -> "\u2610 "
             null -> ""
         }
         val nested = item.child?.let { renderNestedList(it, styles) }.orEmpty()
-        "<li style=\"$taskCss$itemCss\">$marker${renderInline(item.content, styles)}$nested</li>"
+        "<li$liCss><section style=\"$itemCss\">$marker${renderInline(item.content, styles)}$nested</section></li>"
     }
     return "<$tag style=\"$containerCss\">$items</$tag>"
 }
