@@ -4,7 +4,7 @@
 # runtime dependency jars, packages the installer with jpackage, and adds a prebuilt AOT cache
 # from the same JDK the toolchain used for compilation.
 #
-# Output: build/package/out/weisome-<version>-linux-jvm-amd64.deb and .deb.sha256
+# Output: build/package/out/weisome-<version>-linux-jvm-amd64.deb
 # The app version is read from jvm-app/module.yaml (publishing.version), the single source of truth.
 #
 # Environment overrides:
@@ -178,5 +178,4 @@ dpkg-deb -b "$tmp/package" "$deb" >/dev/null
 
 artifact="$outDir/weisome-$version-linux-jvm-amd64.deb"
 mv -f -- "$deb" "$artifact"
-(cd "$outDir" && sha256sum --text "$(basename "$artifact")" > "$(basename "$artifact").sha256")
 echo "artifact: $artifact ($(du -h "$artifact" | cut -f1))"

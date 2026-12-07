@@ -146,6 +146,5 @@ with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compre
     for path in sorted(prefix.rglob("*")):
         if path.is_file():
             archive.write(path, Path(prefix.name) / path.relative_to(prefix))
-msi.with_suffix(".msi.sha256").write_text(f"{hashlib.sha256(msi.read_bytes()).hexdigest()}  {msi.name}\n", encoding="utf-8", newline="\n")
 for path in (prefix, msi, archive_path):
     print("Artifact:", path)

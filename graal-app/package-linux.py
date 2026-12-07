@@ -125,7 +125,6 @@ deb = output / f"weisome-{version}-linux-native-amd64.deb"
 archive = output / f"weisome-{version}-linux-native-amd64.tar.xz"
 subprocess.run(["dpkg-deb", "--root-owner-group", "-Zxz", "-z6", "--build", str(debroot), str(deb)], check=True)
 subprocess.run(["tar", "--sort=name", "--owner=0", "--group=0", "--numeric-owner", "-cJf", str(archive), "-C", str(work), prefix.name], check=True)
-deb.with_suffix(".deb.sha256").write_text(f"{hashlib.sha256(deb.read_bytes()).hexdigest()}  {deb.name}\n", encoding="utf-8", newline="\n")
 print("Dependencies:", depends)
 for artifact in [prefix, deb, archive]:
     print("Artifact:", artifact)

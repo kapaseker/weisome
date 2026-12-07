@@ -27,7 +27,6 @@ python3 graal-app/build-linux.py
 - distribution/WeiSome-native/：可搬移运行目录。
 - out/weisome-<版本>-linux-native-amd64.tar.xz：免安装归档。
 - out/weisome-<版本>-linux-native-amd64.deb：Native 构建的 DEB。
-- out/weisome-<版本>-linux-native-amd64.deb.sha256：DEB 校验值。
 
 解压后运行 `WeiSome-native/bin/WeiSome`。运行机器不需要 JDK/NIK，需要Linux x64、glibc 2.34或更新版本，以及X11/XWayland、字体和图形系统库。DEB依赖由本机ELF和包数据库推导。
 
@@ -83,7 +82,6 @@ python graal-app/build-windows.py
 - `package/WeiSome-native/`：运行目录，双击其中的 `WeiSome.exe`。
 - `out/weisome-<版本>-windows-native-x64.msi`：每用户安装包。
 - `out/weisome-<版本>-windows-native-x64.zip`：免安装 ZIP。
-- `out/weisome-<版本>-windows-native-x64.msi.sha256`：MSI 校验值。
 
 版本读取 `jvm-app/module.yaml` 的 publishing.version。运行系统要求 Windows x64、Windows 10 1903 或更新版本；无需 Java 或另外安装 VC++ Runtime，所需 CRT DLL 随包分发。启动器使用现有 ICO 与产品版本资源，不显示控制台，从自身位置定位原生应用并设置 java.home，支持中文/空格目录与任意工作目录。原生应用与启动器均嵌入 UTF-8 进程 manifest；运行目录保留小型 java/jvm shim，并提供 `app/bin/jawt.dll`。
 
@@ -102,7 +100,7 @@ python graal-app/test/package_naming_test.py
 
 cleanup_test 使用模拟进程验证失败清理，不执行真实安装或卸载，也无需管理员权限。portable 检查发布 ZIP 的逐文件哈希、GUI 启动器资源、中文/空格路径、实际窗口、独立用户数据、任意工作目录与本地 CRT 加载。msi 事务测试在管理员 PowerShell 会话中运行，并需要已有 `build/package/out/weisome-<版本>-windows-jvm-x64.msi`；测试复制两个真实包并替换其产品/组件 GUID、注册表写入及读取路径与快捷方式身份，在 build 下进行旧 JVM 安装、故障回滚、同版本 Native 替换、降级阻止、原生启动和卸载保留数据测试，不升级或卸载用户已安装的 WeiSome。保留每轮日志用于排查。
 
-脚本不会自动安装或发布正式包。当前产物未代码签名；签名应在资源与 manifest 编辑完成后、最终校验值生成前执行。`.github/workflows/release.yml` 在推送 `v*` 标签后，分别在 Windows 2022 / Ubuntu 22.04 托管 runner 准备固定版本 Liberica NIK 25 和构建工具，联网预热依赖后调用离线 Native 构建器。原 Windows JVM MSI、Linux JVM DEB 流程保留，额外新增 Windows Native MSI、Linux Native DEB 两个任务。Native Windows 通过免安装包验证、Linux 通过包身份与隔离运行验证后，四个构建任务统一发布四种安装包及各自的 `.sha256` 校验文件；任一任务失败都不发布附件。Native ZIP、tar.xz 保留在 Actions artifacts。CI 环境准备与本机构建分离，本机脚本仍不自动安装依赖。真实输入法、编辑操作、公众号粘贴及无开发工具的干净系统验收仍需另行完成。
+脚本不会自动安装或发布正式包。当前产物未代码签名；签名应在资源与 manifest 编辑完成后、最终校验值生成前执行。`.github/workflows/release.yml` 在推送 `v*` 标签后，分别在 Windows 2022 / Ubuntu 22.04 托管 runner 准备固定版本 Liberica NIK 25 和构建工具，联网预热依赖后调用离线 Native 构建器。原 Windows JVM MSI、Linux JVM DEB 流程保留，额外新增 Windows Native MSI、Linux Native DEB 两个任务。Native Windows 通过免安装包验证、Linux 通过包身份与隔离运行验证后，四个构建任务统一发布四种安装包，校验值由 GitHub Release 附件自动提供；任一任务失败都不发布附件。Native ZIP、tar.xz 保留在 Actions artifacts。CI 环境准备与本机构建分离，本机脚本仍不自动安装依赖。真实输入法、编辑操作、公众号粘贴及无开发工具的干净系统验收仍需另行完成。
 
 本机验证状态（2026-12-07）：用户已确认正常安装和运行；完整项目 check/build、portable 验证，以及管理员会话中的旧 JVM→Native 同版本替换、故障回滚、降级阻止、安装后启动和卸载保留数据验证均通过。非管理员自动化环境中的故障回滚曾被 HKLM Installer 注册写入权限阻断，因此事务测试要求管理员会话；这不改变正式 MSI 的每用户安装作用域。
 
