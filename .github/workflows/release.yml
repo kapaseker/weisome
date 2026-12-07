@@ -247,6 +247,8 @@ jobs:
       - name: Verify Native package identity and isolated runtime
         run: |
           python3 graal-app/test/package_identity_test.py
+          # bubblewrap needs an existing mount point under the read-only /opt tree.
+          sudo mkdir -p /opt/weisome
           xvfb-run -a sh -c 'openbox > /tmp/weisome-openbox.log 2>&1 & exec python3 graal-app/test/package_linux_smoke.py'
           cp build/graal-app/out/SHA256SUMS build/graal-app/out/Linux-SHA256SUMS
 
