@@ -1,6 +1,6 @@
 # Native Image 打包
 
-正式 Native 镜像直接使用原 `jvm-app` 的源码、JAR 和 `com.rocybyte.weisome.MainKt` 入口。此目录仅保存构建配置、打包和测试，不再注册为 Kotlin 模块；不复制窗口宿主，不修改业务、UI 或原 JVM 发布流程。
+正式 Native 镜像直接使用原 `jvm-app` 的源码、JAR 和 `com.rocybyte.weisome.MainKt` 入口。此目录仅保存构建配置、打包和测试，不再注册为 Kotlin 模块；不复制窗口宿主，不修改业务、UI 或原 JVM 打包流程；GitHub Release 额外提供下述 Native 构建。
 
 ## 三个发布脚本
 
@@ -36,7 +36,7 @@ DEB共用原weisome包名，安装到/opt/weisome，沿用weisome-WeiSome.deskto
 若安装过早期weisome-native测试包，用APT处理升级/替换：
 
 ```bash
-sudo apt install --reinstall ./build/graal-app/out/weisome-native_0.1.5_amd64.deb
+sudo apt install --reinstall ./build/graal-app/out/weisome-native_0.2.0_amd64.deb
 ```
 
 构建器不会执行安装。package-linux.py可单独重新归档，但会拒绝输入JAR或metadata已变化的陈旧镜像。
@@ -100,7 +100,7 @@ Windows metadata 基线位于 `native-image/windows`，来自原入口、文章�
 
 cleanup_test 使用模拟进程验证失败清理，不执行真实安装或卸载，也无需管理员权限。portable 检查发布 ZIP 的逐文件哈希、GUI 启动器资源、中文/空格路径、实际窗口、独立用户数据、任意工作目录与本地 CRT 加载。msi 事务测试在管理员 PowerShell 会话中运行，并需要已有 `build/package/out/WeiSome-<版本>.msi`；测试复制两个真实包并替换其产品/组件 GUID、注册表写入及读取路径与快捷方式身份，在 build 下进行旧 JVM 安装、故障回滚、同版本 Native 替换、降级阻止、原生启动和卸载保留数据测试，不升级或卸载用户已安装的 WeiSome。保留每轮日志用于排查。
 
-脚本不会自动安装或发布正式包。当前产物未代码签名；签名应在资源与 manifest 编辑完成后、最终校验值生成前执行。现有 `.github/workflows/release.yml` 仍发布 JVM 构建；发布 Native 时使用本节生成并验证的 MSI、ZIP 与 SHA256SUMS。真实输入法、编辑操作、公众号粘贴及无开发工具的干净系统验收仍需另行完成。
+脚本不会自动安装或发布正式包。当前产物未代码签名；签名应在资源与 manifest 编辑完成后、最终校验值生成前执行。`.github/workflows/release.yml` 在推送 `v*` 标签后，分别在 Windows 2022 / Ubuntu 22.04 托管 runner 准备固定版本 Liberica NIK 25 和构建工具，联网预热依赖后调用离线 Native 构建器。原 Windows JVM MSI、Linux JVM DEB 流程保留，额外新增 Windows Native MSI、Linux Native DEB 两个任务。Native Windows 通过免安装包验证、Linux 通过包身份与隔离运行验证后，四个构建任务统一发布四种安装包；任一任务失败都不发布附件。Native ZIP、tar.xz 和校验值保留在 Actions artifacts。CI 环境准备与本机构建分离，本机脚本仍不自动安装依赖。真实输入法、编辑操作、公众号粘贴及无开发工具的干净系统验收仍需另行完成。
 
 本机验证状态（2026-12-07）：用户已确认正常安装和运行；完整项目 check/build、portable 验证，以及管理员会话中的旧 JVM→Native 同版本替换、故障回滚、降级阻止、安装后启动和卸载保留数据验证均通过。非管理员自动化环境中的故障回滚曾被 HKLM Installer 注册写入权限阻断，因此事务测试要求管理员会话；这不改变正式 MSI 的每用户安装作用域。
 

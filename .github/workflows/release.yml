@@ -58,12 +58,11 @@ jobs:
         shell: pwsh
         run: .\package-windows.ps1
 
-      - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          files: build/package/out/*.msi
-          generate_release_notes: true
+          name: jvm-windows
+          if-no-files-found: error
+          path: build/package/out/*.msi
 
   linux-deb:
     runs-on: ubuntu-latest
@@ -97,9 +96,193 @@ jobs:
       - name: Package DEB
         run: ./package-linux.sh
 
-      - name: Publish GitHub Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jvm-linux
+          if-no-files-found: error
+          path: build/package/out/*.deb
+
+  windows-native:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Verify tag matches publishing.version
+        shell: pwsh
+        run: |
+          $tag = $env:RELEASE_TAG -replace '^v', ''
+          $m = [regex]::Match((Get-Content jvm-app/module.yaml -Raw), '(?m)^  publishing:\r?\n(?:    #[^\r\n]*\r?\n)*    version:[ \t]*(\d+(?:\.\d+){0,2})[ \t]*\r?$')
+          if (-not $m.Success) { throw 'publishing.version not found in jvm-app/module.yaml' }
+          if ($tag -ne $m.Groups[1].Value) { throw "tag '$env:RELEASE_TAG' != module.yaml version '$($m.Groups[1].Value)'" }
+          "version: $tag"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Prepare Liberica NIK 25 on hosted runner
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'nik.zip'
+          Invoke-WebRequest 'https://download.bell-sw.com/vm/25.0.5.1/bellsoft-liberica-vm-openjdk25.0.5.1+6-25.0.5.1+1-windows-amd64.zip' -OutFile $archive
+          $destination = Join-Path $env:RUNNER_TEMP 'nik'
+          Expand-Archive -LiteralPath $archive -DestinationPath $destination
+          $nativeImage = Get-ChildItem $destination -Filter native-image.cmd -Recurse | Select-Object -First 1
+          if (-not $nativeImage) { throw 'NIK archive is missing native-image.cmd' }
+          $nik = $nativeImage.Directory.Parent.FullName
+          "GRAALVM_HOME=$nik" >> $env:GITHUB_ENV
+          "JAVA_HOME=$nik" >> $env:GITHUB_ENV
+          "KOTLIN_CLI_JAVA_HOME=$nik" >> $env:GITHUB_ENV
+
+      - name: Restore Kotlin toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: ~/AppData/Local/JetBrains/Kotlin
+          key: kt-${{ hashFiles('kotlin.bat', '**/module.yaml') }}
+          restore-keys: |
+            kt-${{ hashFiles('kotlin.bat') }}
+            kt-
+
+      - name: Install WiX Toolset 3.14
+        shell: pwsh
+        run: |
+          $existing = Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset v3*\bin\candle.exe", "${env:ProgramFiles}\WiX Toolset v3*\bin\candle.exe" -ErrorAction SilentlyContinue
+          if ($existing) { "WiX already installed: $($existing[0].FullName)"; exit 0 }
+          Invoke-WebRequest 'https://github.com/wixtoolset/wix3/releases/download/wix3141rtm/wix314.exe' -OutFile "$env:TEMP\wix314.exe"
+          Start-Process "$env:TEMP\wix314.exe" -ArgumentList '/quiet' -Wait
+          if (-not (Get-ChildItem "${env:ProgramFiles(x86)}\WiX Toolset v3*\bin\candle.exe" -ErrorAction SilentlyContinue)) { throw 'WiX install failed' }
+
+      - name: Populate dependency cache before offline Native build
+        shell: pwsh
+        run: |
+          .\kotlin.bat check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          .\kotlin.bat build -m contracts -m data -m highlights -m shared-ui -m jvm-app
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Native MSI and ZIP
+        shell: pwsh
+        run: python graal-app/build-windows.py
+
+      - name: Verify Native portable package and cleanup paths
+        shell: pwsh
+        run: |
+          .\graal-app\test\package_windows_cleanup_test.ps1
+          .\graal-app\test\package_windows_smoke.ps1 -Kind portable
+          Copy-Item build/graal-app-windows/out/SHA256SUMS build/graal-app-windows/out/Windows-SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-windows
+          if-no-files-found: error
+          path: |
+            build/graal-app-windows/out/*.msi
+            build/graal-app-windows/out/*.zip
+            build/graal-app-windows/out/Windows-SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-windows-logs
+          path: |
+            build/graal-app-windows/optimized/*.log
+            build/graal-app-windows/test/**/*.log
+
+  linux-native:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+
+      - name: Verify tag matches publishing.version
+        run: |
+          tag="${RELEASE_TAG#v}"
+          v=$(sed -nE '/^  publishing:/,$s/^    version:[[:space:]]*([0-9]+(\.[0-9]+){0,2})[[:space:]]*$/\1/p' jvm-app/module.yaml)
+          [ -n "$v" ] || { echo 'publishing.version not found in jvm-app/module.yaml' >&2; exit 1; }
+          [ "$tag" = "$v" ] || { echo "tag '$RELEASE_TAG' != module.yaml version '$v'" >&2; exit 1; }
+          echo "version: $v"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Prepare Native toolchain on hosted runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap build-essential zlib1g-dev dpkg-dev xvfb xauth wmctrl openbox libx11-dev libxext-dev libxrender-dev libxtst-dev libxi-dev libfontconfig1-dev libfreetype6-dev libasound2-dev libgl1-mesa-dev
+          curl --fail --location --retry 3 'https://download.bell-sw.com/vm/25.0.5.1/bellsoft-liberica-vm-openjdk25.0.5.1+6-25.0.5.1+1-linux-amd64.tar.gz' -o "$RUNNER_TEMP/nik.tar.gz"
+          sudo mkdir -p /opt/bellsoft/nik
+          sudo tar -xzf "$RUNNER_TEMP/nik.tar.gz" -C /opt/bellsoft/nik --strip-components=1
+          test -x /opt/bellsoft/nik/bin/native-image
+          echo "GRAALVM_HOME=/opt/bellsoft/nik" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=/opt/bellsoft/nik" >> "$GITHUB_ENV"
+          echo "KOTLIN_CLI_JAVA_HOME=/opt/bellsoft/nik" >> "$GITHUB_ENV"
+
+      - name: Restore Kotlin toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/JetBrains/Kotlin
+          key: kt-linux-${{ hashFiles('kotlin', '**/module.yaml') }}
+          restore-keys: |
+            kt-linux-${{ hashFiles('kotlin') }}
+            kt-linux-
+
+      - name: Populate dependency cache before offline Native build
+        run: |
+          ./kotlin check
+          ./kotlin build -m contracts -m data -m highlights -m shared-ui -m jvm-app
+
+      - name: Build Native DEB and tar archive
+        run: python3 graal-app/build-linux.py
+
+      - name: Verify Native package identity and isolated runtime
+        run: |
+          python3 graal-app/test/package_identity_test.py
+          xvfb-run -a sh -c 'openbox > /tmp/weisome-openbox.log 2>&1 & exec python3 graal-app/test/package_linux_smoke.py'
+          cp build/graal-app/out/SHA256SUMS build/graal-app/out/Linux-SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-linux
+          if-no-files-found: error
+          path: |
+            build/graal-app/out/*.deb
+            build/graal-app/out/*.tar.xz
+            build/graal-app/out/Linux-SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-linux-logs
+          path: |
+            build/graal-app/optimized/*.log
+            build/graal-app/package-verification/**
+            build/graal-app/test/*.log
+
+  publish:
+    needs: [windows-msi, linux-deb, windows-native, linux-native]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+      - name: Publish JVM and Native installers
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.RELEASE_TAG }}
-          files: build/package/out/*.deb
+          tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          fail_on_unmatched_files: true
+          files: |
+            release-artifacts/jvm-windows/*.msi
+            release-artifacts/jvm-linux/*.deb
+            release-artifacts/native-windows/*.msi
+            release-artifacts/native-linux/*.deb
           generate_release_notes: true
