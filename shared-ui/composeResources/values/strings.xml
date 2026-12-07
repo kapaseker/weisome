@@ -65,6 +65,8 @@
     <string name="window_controls">窗口按钮</string>
     <string name="window_controls_left">左侧</string>
     <string name="window_controls_right">右侧</string>
+    <string name="about">关于软件</string>
+    <string name="app_version">当前版本：%1$s</string>
     <string name="window_minimize">最小化</string>
     <string name="window_maximize">最大化</string>
     <string name="window_restore">还原</string>

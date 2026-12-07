@@ -27,11 +27,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import com.rocybyte.weisome.generated.resources.Res
+import com.rocybyte.weisome.generated.resources.about
+import com.rocybyte.weisome.generated.resources.app_version
 import com.rocybyte.weisome.generated.resources.back
 import com.rocybyte.weisome.generated.resources.custom_scale
 import com.rocybyte.weisome.generated.resources.default_ui_scale
 import com.rocybyte.weisome.generated.resources.device_default_scale
 import com.rocybyte.weisome.generated.resources.ic_article_back
+import com.rocybyte.weisome.generated.resources.ic_about
 import com.rocybyte.weisome.generated.resources.ic_settings
 import com.rocybyte.weisome.generated.resources.ic_text_scale
 import com.rocybyte.weisome.generated.resources.ic_ui_scale
@@ -78,6 +81,9 @@ import com.rocybyte.weisome.widget.WeiSomeText
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+
+/** App version shown in the About section. shortcut: manually synced with publishing.version in jvm-app/module.yaml; upgrade when the build stamps it automatically. */
+private const val AppVersion = "0.2.1"
 
 /** Renders independent text and UI scale controls with focused previews. */
 @Composable
@@ -136,6 +142,13 @@ internal fun SettingsContentScreen(
                 WindowControlsSettings(
                     position = windowControlsPosition,
                     onSelected = onWindowControlsSelected,
+                )
+            }
+            SettingsSection(stringResource(Res.string.about), Res.drawable.ic_about) {
+                WeiSomeText(
+                    text = stringResource(Res.string.app_version, AppVersion),
+                    style = WeiSomeTypography.bodyMedium,
+                    color = WeiSomeColors.onSurfaceVariant,
                 )
             }
         }
