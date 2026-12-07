@@ -4,7 +4,7 @@
 # runtime dependency jars, packages the installer with jpackage, and adds a prebuilt AOT cache
 # from the same JDK the toolchain used for compilation.
 #
-# Output: build/package/out/*.deb
+# Output: build/package/out/weisome-<version>-linux-jvm-amd64.deb and .deb.sha256
 # The app version is read from jvm-app/module.yaml (publishing.version), the single source of truth.
 #
 # Environment overrides:
@@ -176,4 +176,7 @@ sed -i 's/^Categories=.*/Categories=Utility;TextEditor;/' "$image/lib/weisome-We
 printf '%s\n' 'StartupWMClass=com-rocybyte-weisome-MainKt' >> "$image/lib/weisome-WeiSome.desktop"
 dpkg-deb -b "$tmp/package" "$deb" >/dev/null
 
-echo "artifact: $deb ($(du -h "$deb" | cut -f1))"
+artifact="$outDir/weisome-$version-linux-jvm-amd64.deb"
+mv -f -- "$deb" "$artifact"
+(cd "$outDir" && sha256sum --text "$(basename "$artifact")" > "$(basename "$artifact").sha256")
+echo "artifact: $artifact ($(du -h "$artifact" | cut -f1))"

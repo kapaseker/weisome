@@ -10,7 +10,7 @@
     Mirrors package-linux.sh: the app-image is trained first to produce an AOT
     cache, then wrapped into the MSI.
 
-    Output: build/package/out/WeiSome-<version>.msi
+    Output: build/package/out/weisome-<version>-windows-jvm-x64.msi and .msi.sha256
     The app version is read from jvm-app/module.yaml (publishing.version), the
     single source of truth.
 
@@ -296,7 +296,11 @@ try {
         --win-per-user-install --win-menu --win-shortcut --win-dir-chooser
     if ($LASTEXITCODE -ne 0) { throw "jpackage msi failed (exit $LASTEXITCODE)" }
 
-    $msi = Get-Item (Join-Path $outDir "$AppName-$version.msi")
+    $artifact = Join-Path $outDir "weisome-$version-windows-jvm-x64.msi"
+    Move-Item -LiteralPath (Join-Path $outDir "$AppName-$version.msi") -Destination $artifact -Force
+    $digest = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText("$artifact.sha256", "$digest  $([IO.Path]::GetFileName($artifact))`n", [Text.UTF8Encoding]::new($false))
+    $msi = Get-Item -LiteralPath $artifact
     Write-Output ("artifact: {0} ({1:N1} MB)" -f $msi.FullName, ($msi.Length / 1MB))
 }
 finally { Pop-Location }

@@ -9,7 +9,7 @@ import tempfile
 root = Path(__file__).resolve().parents[2]
 version_text = (root / 'jvm-app/module.yaml').read_text(encoding='utf-8').split('  publishing:', 1)[1]
 version = re.search(r'^    version: ([0-9]+\.[0-9]+\.[0-9]+)\s*$', version_text, re.M).group(1)
-deb = root / f'build/graal-app/out/weisome-native_{version}_amd64.deb'
+deb = root / f'build/graal-app/out/weisome-{version}-linux-native-amd64.deb'
 assert subprocess.check_output(['dpkg-deb', '-f', str(deb), 'Package'], text=True).strip() == 'weisome', 'Native DEB must upgrade the original weisome package'
 recipe = (root / 'package-linux.sh').read_text(encoding='utf-8')
 description = re.search(r"^Description='([^']+)'$", recipe, re.M).group(1)

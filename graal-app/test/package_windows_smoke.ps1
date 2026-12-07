@@ -18,7 +18,7 @@ New-Item -ItemType Directory -Path (Join-Path $testHome '.weisome') -Force | Out
 $marker = Join-Path $testHome '.weisome/preserve.txt'
 [IO.File]::WriteAllText($marker, '保留已有数据 Native upgrade', [Text.UTF8Encoding]::new($false))
 $markerHash = (Get-FileHash -LiteralPath $marker -Algorithm SHA256).Hash
-$newMsi = Join-Path $base "out/WeiSome-native-$version-windows-x64.msi"
+$newMsi = Join-Path $base "out/weisome-$version-windows-native-x64.msi"
 $protectedFiles = @{}
 $testProductCodes = [Collections.Generic.List[string]]::new()
 $msiProcess = $null
@@ -28,7 +28,7 @@ $cleanupErrors = [Collections.Generic.List[string]]::new()
 
 try {
     if ($Kind -eq 'portable') {
-        Expand-Archive -LiteralPath (Join-Path $base "out/WeiSome-native-$version-windows-x64.zip") -DestinationPath $testRoot
+        Expand-Archive -LiteralPath (Join-Path $base "out/weisome-$version-windows-native-x64.zip") -DestinationPath $testRoot
         $installDir = Join-Path $testRoot 'WeiSome-native'
         foreach ($line in Get-Content -Encoding UTF8 (Join-Path $installDir 'SHA256SUMS')) {
             $digest, $relative = $line -split '  ', 2
@@ -60,7 +60,7 @@ try {
         $upgrade = '{' + [Guid]::NewGuid().ToString().ToUpperInvariant() + '}'
         $get = [Reflection.BindingFlags]::GetProperty
         $set = [Reflection.BindingFlags]::SetProperty
-        $oldMsi = Join-Path $root "build/package/out/WeiSome-$version.msi"
+        $oldMsi = Join-Path $root "build/package/out/weisome-$version-windows-jvm-x64.msi"
         if (-not (Test-Path -LiteralPath $oldMsi)) { throw "Original JVM MSI required: $oldMsi" }
         $original = $installer.OpenDatabase($newMsi, 0)
         $view = $original.OpenView("SELECT ``Value`` FROM ``Property`` WHERE ``Property``='UpgradeCode'")

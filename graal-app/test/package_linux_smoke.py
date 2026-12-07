@@ -20,8 +20,8 @@ root = Path(__file__).resolve().parents[2]
 base = root / "build/graal-app"
 version_text = (root / "jvm-app/module.yaml").read_text(encoding="utf-8").split("  publishing:", 1)[1]
 version = re.search(r"^    version: ([0-9]+\.[0-9]+\.[0-9]+)\s*$", version_text, re.M).group(1)
-archive = base / "out" / f"WeiSome-native-{version}-linux-x64.tar.xz"
-deb = base / "out" / f"weisome-native_{version}_amd64.deb"
+archive = base / "out" / f"weisome-{version}-linux-native-amd64.tar.xz"
+deb = base / "out" / f"weisome-{version}-linux-native-amd64.deb"
 assert subprocess.check_output(["dpkg-deb", "-f", str(deb), "Package"], text=True).strip() == "weisome"
 assert subprocess.check_output(["dpkg-deb", "-f", str(deb), "Version"], text=True).strip() == version
 assert subprocess.check_output(["dpkg-deb", "-f", str(deb), "Architecture"], text=True).strip() == "amd64"

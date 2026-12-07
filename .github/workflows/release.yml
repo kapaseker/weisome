@@ -62,7 +62,9 @@ jobs:
         with:
           name: jvm-windows
           if-no-files-found: error
-          path: build/package/out/*.msi
+          path: |
+            build/package/out/weisome-*-windows-jvm-x64.msi
+            build/package/out/weisome-*-windows-jvm-x64.msi.sha256
 
   linux-deb:
     runs-on: ubuntu-latest
@@ -100,7 +102,9 @@ jobs:
         with:
           name: jvm-linux
           if-no-files-found: error
-          path: build/package/out/*.deb
+          path: |
+            build/package/out/weisome-*-linux-jvm-amd64.deb
+            build/package/out/weisome-*-linux-jvm-amd64.deb.sha256
 
   windows-native:
     runs-on: windows-2022
@@ -165,6 +169,10 @@ jobs:
           .\kotlin.bat build -m contracts -m data -m highlights -m shared-ui -m jvm-app
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Verify package naming and checksums
+        shell: pwsh
+        run: python graal-app/test/package_naming_test.py
+
       - name: Build Native MSI and ZIP
         shell: pwsh
         run: python graal-app/build-windows.py
@@ -174,7 +182,6 @@ jobs:
         run: |
           .\graal-app\test\package_windows_cleanup_test.ps1
           .\graal-app\test\package_windows_smoke.ps1 -Kind portable
-          Copy-Item build/graal-app-windows/out/SHA256SUMS build/graal-app-windows/out/Windows-SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
@@ -183,7 +190,7 @@ jobs:
           path: |
             build/graal-app-windows/out/*.msi
             build/graal-app-windows/out/*.zip
-            build/graal-app-windows/out/Windows-SHA256SUMS
+            build/graal-app-windows/out/*.msi.sha256
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -241,6 +248,9 @@ jobs:
           ./kotlin check
           ./kotlin build -m contracts -m data -m highlights -m shared-ui -m jvm-app
 
+      - name: Verify package naming and checksums
+        run: python3 graal-app/test/package_naming_test.py
+
       - name: Build Native DEB and tar archive
         run: python3 graal-app/build-linux.py
 
@@ -250,7 +260,6 @@ jobs:
           # bubblewrap needs an existing mount point under the read-only /opt tree.
           sudo mkdir -p /opt/weisome
           xvfb-run -a sh -c 'openbox > /tmp/weisome-openbox.log 2>&1 & exec python3 graal-app/test/package_linux_smoke.py'
-          cp build/graal-app/out/SHA256SUMS build/graal-app/out/Linux-SHA256SUMS
 
       - uses: actions/upload-artifact@v4
         with:
@@ -259,7 +268,7 @@ jobs:
           path: |
             build/graal-app/out/*.deb
             build/graal-app/out/*.tar.xz
-            build/graal-app/out/Linux-SHA256SUMS
+            build/graal-app/out/*.deb.sha256
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -277,6 +286,11 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release-artifacts
+      - name: Verify all installer checksums
+        run: |
+          for directory in release-artifacts/{jvm-windows,jvm-linux,native-windows,native-linux}; do
+            (cd "$directory" && sha256sum --check --strict *.sha256)
+          done
       - name: Publish JVM and Native installers
         uses: softprops/action-gh-release@v2
         with:
@@ -284,7 +298,11 @@ jobs:
           fail_on_unmatched_files: true
           files: |
             release-artifacts/jvm-windows/*.msi
+            release-artifacts/jvm-windows/*.msi.sha256
             release-artifacts/jvm-linux/*.deb
+            release-artifacts/jvm-linux/*.deb.sha256
             release-artifacts/native-windows/*.msi
+            release-artifacts/native-windows/*.msi.sha256
             release-artifacts/native-linux/*.deb
+            release-artifacts/native-linux/*.deb.sha256
           generate_release_notes: true

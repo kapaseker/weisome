@@ -39,3 +39,12 @@ Windows 下运行：
 ## Native Image 打包
 
 Linux DEB/tar.xz 与 Windows MSI/ZIP 的本机构建、所需工具和验证方式见 [Native Image 打包说明](graal-app/README.md)。构建脚本仅使用已有工具与依赖，不自动安装缺项。
+
+后续版本的发布附件统一为以下四种安装包，每个安装包附带 `<完整文件名>.sha256`（内容为 `哈希值  文件名`）。已发布的 0.2.0 附件保持原样；应用名称、安装目录与升级身份不变。
+
+```text
+weisome-<版本>-windows-jvm-x64.msi
+weisome-<版本>-windows-native-x64.msi
+weisome-<版本>-linux-jvm-amd64.deb
+weisome-<版本>-linux-native-amd64.deb
+```

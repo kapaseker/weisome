@@ -138,14 +138,14 @@ for source in (root / "graal-app/windows.wxs", files_wxs):
     objects.append(str(obj))
 output = base / "out"
 output.mkdir(exist_ok=True)
-msi = output / f"WeiSome-native-{version}-windows-x64.msi"
+msi = output / f"weisome-{version}-windows-native-x64.msi"
 # ICE61/91 describe the intentional same-version replacement and per-user-only scope.
 subprocess.run([str(tools["wix"] / "light.exe"), "-nologo", "-sice:ICE61", "-sice:ICE91", "-ext", str(tools["wix"] / "WixUIExtension.dll"), "-out", str(msi), *objects], check=True)
-archive_path = output / f"WeiSome-native-{version}-windows-x64.zip"
+archive_path = output / f"weisome-{version}-windows-native-x64.zip"
 with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as archive:
     for path in sorted(prefix.rglob("*")):
         if path.is_file():
             archive.write(path, Path(prefix.name) / path.relative_to(prefix))
-(output / "SHA256SUMS").write_text("".join(f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in (msi, archive_path)), encoding="utf-8")
+msi.with_suffix(".msi.sha256").write_text(f"{hashlib.sha256(msi.read_bytes()).hexdigest()}  {msi.name}\n", encoding="utf-8", newline="\n")
 for path in (prefix, msi, archive_path):
     print("Artifact:", path)
