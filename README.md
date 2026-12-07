@@ -34,3 +34,8 @@ Windows 下运行：
 ```powershell
 .\kotlin.bat check
 ```
+
+
+## Native Image 打包
+
+Linux DEB/tar.xz 与 Windows MSI/ZIP 的本机构建、所需工具和验证方式见 [Native Image 打包说明](graal-app/README.md)。构建脚本仅使用已有工具与依赖，不自动安装缺项。

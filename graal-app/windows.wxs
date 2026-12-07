@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="WeiSome" Language="1033" Codepage="65001" Version="$(var.AppVersion)"
+           Manufacturer="rocybyte" UpgradeCode="D860F89D-8542-3A2C-801F-A637D80A838F">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" Platform="x64"/>
+    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of WeiSome is already installed."/>
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
+    <Property Id="ARPPRODUCTICON" Value="AppIcon"/>
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR"/>
+    <Property Id="INSTALLDIR">
+      <RegistrySearch Id="PreviousNativeInstallDir" Root="HKCU" Key="Software\rocybyte\WeiSome\Native"
+                      Name="InstallDir" Type="raw" Win64="yes"/>
+    </Property>
+    <Property Id="WINDOWSBUILD">
+      <RegistrySearch Id="WindowsBuild" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentBuildNumber" Type="raw" Win64="yes"/>
+    </Property>
+    <Condition Message="WeiSome requires 64-bit Windows 10 version 1903 or later.">Installed OR (VersionNT64 AND WINDOWSBUILD &gt;= 18362)</Condition>
+    <Icon Id="AppIcon" SourceFile="$(var.AppIcon)"/>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder"><Directory Id="INSTALLDIR" Name="WeiSome"/></Directory>
+      <Directory Id="DesktopFolder"/>
+      <Directory Id="ProgramMenuFolder"><Directory Id="AppMenu" Name="WeiSome"/></Directory>
+    </Directory>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="Shortcuts" Guid="4938CB8E-787D-48BB-954A-D69970C45A61" Win64="yes">
+        <Shortcut Id="MenuShortcut" Directory="AppMenu" Name="WeiSome" Target="[INSTALLDIR]WeiSome.exe"
+                  WorkingDirectory="INSTALLDIR" Icon="AppIcon"/>
+        <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="WeiSome" Target="[INSTALLDIR]WeiSome.exe"
+                  WorkingDirectory="INSTALLDIR" Icon="AppIcon"/>
+        <RemoveFolder Id="RemoveAppMenu" Directory="AppMenu" On="uninstall"/>
+        <RemoveFolder Id="RemoveInstallDir" Directory="INSTALLDIR" On="uninstall"/>
+        <RegistryValue Root="HKCU" Key="Software\rocybyte\WeiSome\Native" Name="InstallDir"
+                       Type="string" Value="[INSTALLDIR]" KeyPath="yes"/>
+      </Component>
+    </DirectoryRef>
+    <Feature Id="Application" Title="WeiSome" Level="1">
+      <ComponentRef Id="Shortcuts"/>
+      <ComponentGroupRef Id="RuntimeFiles"/>
+    </Feature>
+    <UIRef Id="WixUI_InstallDir"/>
+    <UIRef Id="WixUI_ErrorProgressText"/>
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2">NOT Installed</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2">1</Publish>
+    </UI>
+  </Product>
+</Wix>

@@ -1,4 +1,4 @@
-# Linux Native Image 打包
+# Native Image 打包
 
 正式 Native 镜像直接使用原 `jvm-app` 的源码、JAR 和 `com.rocybyte.weisome.MainKt` 入口。此目录仅保存构建配置、打包和测试，不再注册为 Kotlin 模块；不复制窗口宿主，不修改业务、UI 或原 JVM 发布流程。
 
@@ -61,3 +61,47 @@ python3 graal-app/test/package_linux_smoke.py
 native-image/collected 保存已验证、无本机绝对路径的metadata基线；上层 reachability-metadata.json 补充Compose资源及X11输入法JNI回调。这些是运行兼容配置，保留在发布构建中。运行库保留Native Image生成的小型libjava/libjvm shim，只补充已有NIK的JAWT，不捆绑完整JDK。
 
 依赖/NIK升级或新增动态路径时，用NIK tracing agent对原入口和独立测试程序采集。可设置GRAAL_EXTRA_METADATA指向候选目录后重新构建、回归，再审核更新基线。原先的实验、性能探针和开关窗口脚本已删除，正式包没有weisome.graal.smoke或readyFile测试模式。
+
+
+## Windows x64 Native Image
+
+Windows 流程同样编译原 `jvm-app` 与 `com.rocybyte.weisome.MainKt`，不新增应用模块或复制窗口实现。Linux 与 Windows 使用独立 metadata 和输出目录。
+
+```powershell
+$env:GRAALVM_HOME = 'C:\Program Files\BellSoft\LibericaNIK-25-OpenJDK-25'
+$env:KOTLIN_CLI_JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.5.1'
+python graal-app/build-windows.py
+```
+
+需要本机已有 Python 3.12+、Liberica NIK Standard 25（已验证 25.0.5.1-1）、JDK 25、固定版本 Kotlin CLI 及项目依赖缓存、完整 VS 2022 C++ x64 工具链及其 VC143 x64 Redist 文件、Windows SDK 的 rc/mt 和 WiX 3.14。缺项会停止，脚本不安装工具；CLI 缓存版本与校验标记必须吻合。构建仅使用已有依赖，普通 HTTP/HTTPS 下载被进程内代理阻断；这不等同于 Linux bubblewrap 的物理断网隔离。
+
+可用 `KOTLIN_SHARED_CACHE` 指定已有 Kotlin 缓存，`WIX_HOME` 指向 WiX 安装根目录。脚本先运行完整 `kotlin.bat check` 和五个 JVM 模块构建，再解析当前依赖图；不会直接使用历史 MSI 中的旧 JAR。Native Image 固定使用 -O2、-march=compatibility、4 线程、8GiB 构建堆。
+
+产物位于 `build/graal-app-windows`：
+
+- `package/WeiSome-native/`：运行目录，双击其中的 `WeiSome.exe`。
+- `out/WeiSome-native-<版本>-windows-x64.msi`：每用户安装包。
+- `out/WeiSome-native-<版本>-windows-x64.zip`：免安装 ZIP。
+- `out/SHA256SUMS`：最终 MSI 和 ZIP 的校验值。
+
+版本读取 `jvm-app/module.yaml` 的 publishing.version。运行系统要求 Windows x64、Windows 10 1903 或更新版本；无需 Java 或另外安装 VC++ Runtime，所需 CRT DLL 随包分发。启动器使用现有 ICO 与产品版本资源，不显示控制台，从自身位置定位原生应用并设置 java.home，支持中文/空格目录与任意工作目录。原生应用与启动器均嵌入 UTF-8 进程 manifest；运行目录保留小型 java/jvm shim，并提供 `app/bin/jawt.dll`。
+
+MSI 保持 WeiSome/rocybyte 身份、桌面/开始菜单快捷方式、每用户安装和目录选择；维护/卸载时从用户注册表恢复实际安装目录。UpgradeCode 固定为 `{D860F89D-8542-3A2C-801F-A637D80A838F}`，与原 JVM MSI 相同。允许同一三段版本的 JVM/Native 构建替换；较低版本被阻止。升级失败时回滚，卸载只移除安装器拥有的文件，用户的 `.weisome` 数据保留。正式发布仍应递增 publishing.version；同版本替换不能判断两个同版本构建的新旧。
+
+Windows metadata 基线位于 `native-image/windows`，来自原入口、文章保存/重开、DataStore、预览和本地 HTML 剪贴板采集，并覆盖 Compose 资源。依赖升级或动态路径新增后需在 Windows 重新采集和验证；可用 GRAAL_EXTRA_METADATA 添加候选配置。只有打包逻辑或资源改变时，可运行 `python graal-app/package-windows.py` 重新封装；它会拒绝 JAR、metadata 或原生二进制被更改的陈旧构建。
+
+验证命令：
+
+```powershell
+.\graal-app\test\package_windows_cleanup_test.ps1
+.\graal-app\test\package_windows_smoke.ps1 -Kind portable
+.\graal-app\test\package_windows_smoke.ps1 -Kind msi
+```
+
+cleanup_test 使用模拟进程验证失败清理，不执行真实安装或卸载，也无需管理员权限。portable 检查发布 ZIP 的逐文件哈希、GUI 启动器资源、中文/空格路径、实际窗口、独立用户数据、任意工作目录与本地 CRT 加载。msi 事务测试在管理员 PowerShell 会话中运行，并需要已有 `build/package/out/WeiSome-<版本>.msi`；测试复制两个真实包并替换其产品/组件 GUID、注册表写入及读取路径与快捷方式身份，在 build 下进行旧 JVM 安装、故障回滚、同版本 Native 替换、降级阻止、原生启动和卸载保留数据测试，不升级或卸载用户已安装的 WeiSome。保留每轮日志用于排查。
+
+脚本不会自动安装或发布正式包。当前产物未代码签名；签名应在资源与 manifest 编辑完成后、最终校验值生成前执行。现有 `.github/workflows/release.yml` 仍发布 JVM 构建；发布 Native 时使用本节生成并验证的 MSI、ZIP 与 SHA256SUMS。真实输入法、编辑操作、公众号粘贴及无开发工具的干净系统验收仍需另行完成。
+
+本机验证状态（2026-12-07）：用户已确认正常安装和运行；完整项目 check/build、portable 验证，以及管理员会话中的旧 JVM→Native 同版本替换、故障回滚、降级阻止、安装后启动和卸载保留数据验证均通过。非管理员自动化环境中的故障回滚曾被 HKLM Installer 注册写入权限阻断，因此事务测试要求管理员会话；这不改变正式 MSI 的每用户安装作用域。
+
+测试隔离会改写产品/组件/包 GUID、注册表写入和读取路径、快捷方式及默认安装目录。即使安装目录读取失败，默认目录也必须保持唯一测试名称；测试还会校验现有正式安装的文件在测试前后未变。不能只修改 ProductCode 后直接测试卸载。
