@@ -83,7 +83,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 /** App version shown in the About section. shortcut: manually synced with publishing.version in jvm-app/module.yaml; upgrade when the build stamps it automatically. */
-private const val AppVersion = "0.2.1"
+private const val AppVersion = "0.2.3"
 
 /** Renders independent text and UI scale controls with focused previews. */
 @Composable

@@ -89,10 +89,13 @@ MSI 保持 WeiSome/rocybyte 身份、桌面/开始菜单快捷方式、每用户
 
 Windows metadata 基线位于 `native-image/windows`，来自原入口、文章保存/重开、DataStore、预览和本地 HTML 剪贴板采集，并覆盖 Compose 资源。依赖升级或动态路径新增后需在 Windows 重新采集和验证；可用 GRAAL_EXTRA_METADATA 添加候选配置。只有打包逻辑或资源改变时，可运行 `python graal-app/package-windows.py` 重新封装；它会拒绝 JAR、metadata 或原生二进制被更改的陈旧构建。
 
+Windows AWT 会通过 JNI 按名称调用 `MouseWheelEvent.getWheelRotation()`，以处理 Compose 未消费的滚轮事件（例如滚动到边界后继续滚动）。Windows metadata 必须保留该方法的 JNI 注册；`windows_mouse_wheel_metadata_test.py` 检查这一契约，并由 Windows 构建脚本自动执行。实际滚轮行为仍需在重建后的原生应用中验证。
+
 验证命令：
 
 ```powershell
 python graal-app/test/package_naming_test.py
+python graal-app/test/windows_mouse_wheel_metadata_test.py
 .\graal-app\test\package_windows_cleanup_test.ps1
 .\graal-app\test\package_windows_smoke.ps1 -Kind portable
 .\graal-app\test\package_windows_smoke.ps1 -Kind msi

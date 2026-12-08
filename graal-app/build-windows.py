@@ -45,6 +45,7 @@ os.environ.update({"KOTLIN_CLI_JAVA_HOME": str(cli_jdk), "JAVA_HOME": str(cli_jd
 os.environ["KOTLIN_CLI_JAVA_OPTIONS"] = os.environ.get("KOTLIN_CLI_JAVA_OPTIONS", "") + " -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=9 -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=9 -Dhttp.nonProxyHosts=localhost|127.*"
 cli = [str(root / "kotlin.bat"), "--shared-cache-dir", str(cache)]
 modules = ["contracts", "data", "highlights", "shared-ui", "jvm-app"]
+subprocess.run([sys.executable, str(root / "graal-app/test/windows_mouse_wheel_metadata_test.py")], check=True)
 subprocess.run([*cli, "check"], check=True)
 subprocess.run([*cli, "build", *[argument for module in modules for argument in ["-m", module]]], check=True)
 with (base / "deps.txt").open("w", encoding="utf-8") as output:

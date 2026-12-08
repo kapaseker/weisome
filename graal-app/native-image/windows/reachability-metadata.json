@@ -551,6 +551,16 @@
       ]
     },
     {
+      "type": "java.awt.event.MouseWheelEvent",
+      "jniAccessible": true,
+      "methods": [
+        {
+          "name": "getWheelRotation",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "java.awt.geom.AffineTransform",
       "jniAccessible": true,
       "fields": [
