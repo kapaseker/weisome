@@ -5,7 +5,7 @@
 # from the same JDK the toolchain used for compilation.
 #
 # Output: build/package/out/weisome-<version>-linux-jvm-amd64.deb
-# The app version is read from jvm-app/module.yaml (publishing.version), the single source of truth.
+# The app version is read from jvm-app/module.yaml; release CI injects it from the tag.
 #
 # Environment overrides:
 #   JDK_HOME   JDK (>= 25) with jpackage; defaults to the toolchain-provisioned JDK.

@@ -11,8 +11,8 @@
     cache, then wrapped into the MSI.
 
     Output: build/package/out/weisome-<version>-windows-jvm-x64.msi
-    The app version is read from jvm-app/module.yaml (publishing.version), the
-    single source of truth.
+    The app version is read from jvm-app/module.yaml (publishing.version),
+    injected from the release tag by CI; local builds use 0.0.0.
 
 .PARAMETER JdkHome
     Optional JDK home (>= 25) used for jpackage/jlink. Defaults to the JDK

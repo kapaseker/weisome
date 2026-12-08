@@ -22,7 +22,7 @@ python3 graal-app/build-linux.py
 
 ## 产物及安装身份
 
-版本取自原 jvm-app/module.yaml 的 publishing.version。输出位于 build/graal-app：
+版本读取 `jvm-app/module.yaml` 的 publishing.version，由发布 CI 从 tag 注入；普通本地构建使用 `0.0.0`。输出位于 build/graal-app：
 
 - distribution/WeiSome-native/：可搬移运行目录。
 - out/weisome-<版本>-linux-native-amd64.tar.xz：免安装归档。
@@ -83,9 +83,9 @@ python graal-app/build-windows.py
 - `out/weisome-<版本>-windows-native-x64.msi`：每用户安装包。
 - `out/weisome-<版本>-windows-native-x64.zip`：免安装 ZIP。
 
-版本读取 `jvm-app/module.yaml` 的 publishing.version。运行系统要求 Windows x64、Windows 10 1903 或更新版本；无需 Java 或另外安装 VC++ Runtime，所需 CRT DLL 随包分发。启动器使用现有 ICO 与产品版本资源，不显示控制台，从自身位置定位原生应用并设置 java.home，支持中文/空格目录与任意工作目录。原生应用与启动器均嵌入 UTF-8 进程 manifest；运行目录保留小型 java/jvm shim，并提供 `app/bin/jawt.dll`。
+版本读取 `jvm-app/module.yaml` 的 publishing.version，由发布 CI 从 tag 注入；普通本地构建使用 `0.0.0`。运行系统要求 Windows x64、Windows 10 1903 或更新版本；无需 Java 或另外安装 VC++ Runtime，所需 CRT DLL 随包分发。启动器使用现有 ICO 与产品版本资源，不显示控制台，从自身位置定位原生应用并设置 java.home，支持中文/空格目录与任意工作目录。原生应用与启动器均嵌入 UTF-8 进程 manifest；运行目录保留小型 java/jvm shim，并提供 `app/bin/jawt.dll`。
 
-MSI 保持 WeiSome/rocybyte 身份、桌面/开始菜单快捷方式、每用户安装和目录选择；维护/卸载时从用户注册表恢复实际安装目录。UpgradeCode 固定为 `{D860F89D-8542-3A2C-801F-A637D80A838F}`，与原 JVM MSI 相同。允许同一三段版本的 JVM/Native 构建替换；较低版本被阻止。升级失败时回滚，卸载只移除安装器拥有的文件，用户的 `.weisome` 数据保留。正式发布仍应递增 publishing.version；同版本替换不能判断两个同版本构建的新旧。
+MSI 保持 WeiSome/rocybyte 身份、桌面/开始菜单快捷方式、每用户安装和目录选择；维护/卸载时从用户注册表恢复实际安装目录。UpgradeCode 固定为 `{D860F89D-8542-3A2C-801F-A637D80A838F}`，与原 JVM MSI 相同。允许同一三段版本的 JVM/Native 构建替换；较低版本被阻止。升级失败时回滚，卸载只移除安装器拥有的文件，用户的 `.weisome` 数据保留。正式发布应使用递增的 `vMAJOR.MINOR.PATCH` 标签；同版本替换不能判断两个同版本构建的新旧。
 
 Windows metadata 基线位于 `native-image/windows`，来自原入口、文章保存/重开、DataStore、预览和本地 HTML 剪贴板采集，并覆盖 Compose 资源。依赖升级或动态路径新增后需在 Windows 重新采集和验证；可用 GRAAL_EXTRA_METADATA 添加候选配置。只有打包逻辑或资源改变时，可运行 `python graal-app/package-windows.py` 重新封装；它会拒绝 JAR、metadata 或原生二进制被更改的陈旧构建。
 

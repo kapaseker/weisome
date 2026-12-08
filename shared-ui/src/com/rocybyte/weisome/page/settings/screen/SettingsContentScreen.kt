@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
+import com.rocybyte.weisome.generated.AppVersion
 import com.rocybyte.weisome.generated.resources.Res
 import com.rocybyte.weisome.generated.resources.about
 import com.rocybyte.weisome.generated.resources.app_version
@@ -81,9 +82,6 @@ import com.rocybyte.weisome.widget.WeiSomeText
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
-
-/** App version shown in the About section. shortcut: manually synced with publishing.version in jvm-app/module.yaml; upgrade when the build stamps it automatically. */
-private const val AppVersion = "0.2.3"
 
 /** Renders independent text and UI scale controls with focused previews. */
 @Composable

@@ -1,0 +1,10 @@
+tasks:
+  generate:
+    action: !com.rocybyte.weisome.version.generateVersion
+      moduleFile: ${module.rootDir}/../jvm-app/module.yaml
+      outputDirectory: ${taskOutputDir}
+
+generated:
+  sources:
+    - language: kotlin
+      directory: ${tasks.generate.action.outputDirectory}

@@ -27,14 +27,15 @@ jobs:
         with:
           ref: ${{ env.RELEASE_TAG }}
 
-      - name: Verify tag matches publishing.version
-        shell: pwsh
-        run: |
-          $tag = $env:RELEASE_TAG -replace '^v', ''
-          $m = [regex]::Match((Get-Content jvm-app/module.yaml -Raw), '(?m)^  publishing:\r?\n(?:    #[^\r\n]*\r?\n)*    version:[ \t]*(\d+(?:\.\d+){0,2})[ \t]*\r?$')
-          if (-not $m.Success) { throw 'publishing.version not found in jvm-app/module.yaml' }
-          if ($tag -ne $m.Groups[1].Value) { throw "tag '$env:RELEASE_TAG' != module.yaml version '$($m.Groups[1].Value)'" }
-          "version: $tag"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Prepare version from release tag
+        run: python release/prepare_version.py
+
+      - name: Test release version preparation
+        run: python release/test/prepare_version_test.py
 
       - name: Restore Kotlin toolchain cache
         uses: actions/cache@v4
@@ -74,13 +75,15 @@ jobs:
         with:
           ref: ${{ env.RELEASE_TAG }}
 
-      - name: Verify tag matches publishing.version
-        run: |
-          tag="${RELEASE_TAG#v}"
-          v=$(sed -nE '/^  publishing:/,$s/^    version:[[:space:]]*([0-9]+(\.[0-9]+){0,2})[[:space:]]*$/\1/p' jvm-app/module.yaml)
-          [ -n "$v" ] || { echo 'publishing.version not found in jvm-app/module.yaml' >&2; exit 1; }
-          [ "$tag" = "$v" ] || { echo "tag '$RELEASE_TAG' != module.yaml version '$v'" >&2; exit 1; }
-          echo "version: $v"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Prepare version from release tag
+        run: python release/prepare_version.py
+
+      - name: Test release version preparation
+        run: python release/test/prepare_version_test.py
 
       - name: Restore Kotlin toolchain cache
         uses: actions/cache@v4
@@ -114,18 +117,15 @@ jobs:
         with:
           ref: ${{ env.RELEASE_TAG }}
 
-      - name: Verify tag matches publishing.version
-        shell: pwsh
-        run: |
-          $tag = $env:RELEASE_TAG -replace '^v', ''
-          $m = [regex]::Match((Get-Content jvm-app/module.yaml -Raw), '(?m)^  publishing:\r?\n(?:    #[^\r\n]*\r?\n)*    version:[ \t]*(\d+(?:\.\d+){0,2})[ \t]*\r?$')
-          if (-not $m.Success) { throw 'publishing.version not found in jvm-app/module.yaml' }
-          if ($tag -ne $m.Groups[1].Value) { throw "tag '$env:RELEASE_TAG' != module.yaml version '$($m.Groups[1].Value)'" }
-          "version: $tag"
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Prepare version from release tag
+        run: python release/prepare_version.py
+
+      - name: Test release version preparation
+        run: python release/test/prepare_version_test.py
 
       - name: Prepare Liberica NIK 25 on hosted runner
         shell: pwsh
@@ -207,17 +207,15 @@ jobs:
         with:
           ref: ${{ env.RELEASE_TAG }}
 
-      - name: Verify tag matches publishing.version
-        run: |
-          tag="${RELEASE_TAG#v}"
-          v=$(sed -nE '/^  publishing:/,$s/^    version:[[:space:]]*([0-9]+(\.[0-9]+){0,2})[[:space:]]*$/\1/p' jvm-app/module.yaml)
-          [ -n "$v" ] || { echo 'publishing.version not found in jvm-app/module.yaml' >&2; exit 1; }
-          [ "$tag" = "$v" ] || { echo "tag '$RELEASE_TAG' != module.yaml version '$v'" >&2; exit 1; }
-          echo "version: $v"
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Prepare version from release tag
+        run: python release/prepare_version.py
+
+      - name: Test release version preparation
+        run: python release/test/prepare_version_test.py
 
       - name: Prepare Native toolchain on hosted runner
         run: |

@@ -38,6 +38,21 @@ Windows 下运行：
 ```
 
 
+## 版本与发布
+
+正式版本由 Git tag 决定，不再手动修改版本号。提交功能改动后创建并推送新标签：
+
+```bash
+git tag -a v0.2.4 -m "Release 0.2.4"
+git push origin v0.2.4
+```
+
+标签必须为 `vMAJOR.MINOR.PATCH`，不接受前导零或预发布后缀，并满足 Windows MSI 的数值范围（255.255.65535）；`0.0.0` 保留给本地开发。CI 校验标签指向当前提交，然后仅在构建工作区将版本注入 `jvm-app/module.yaml`。四种安装包使用该值，`build-version` 插件自动生成桌面与浏览器共用的界面版本常量，生成文件保存在 `build/`，不提交回仓库。
+
+普通本地 `check/build/run` 无需额外准备，界面显示 `0.0.0-dev`，本地安装包使用数值版本 `0.0.0`。需要在本地构建某个正式标签时，检出该标签，设置 `RELEASE_TAG` 后运行 `python release/prepare_version.py`，再执行原打包命令；准备脚本只修改构建工作区，不会提交、打标签或推送。
+
+版本准备测试：`python release/test/prepare_version_test.py`；版本常量生成测试随 `kotlin check` 执行。
+
 ## Native Image 打包
 
 Linux DEB/tar.xz 与 Windows MSI/ZIP 的本机构建、所需工具和验证方式见 [Native Image 打包说明](graal-app/README.md)。构建脚本仅使用已有工具与依赖，不自动安装缺项。

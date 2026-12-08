@@ -1,7 +1,11 @@
 modules:
+  - build-version
   - contracts
   - data
   - highlights
   - jvm-app
   - shared-ui
   - web-preview
+
+plugins:
+  - ./build-version
