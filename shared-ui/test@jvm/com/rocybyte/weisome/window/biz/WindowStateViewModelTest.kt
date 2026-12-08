@@ -3,9 +3,14 @@ package com.rocybyte.weisome.window.biz
 import com.rocybyte.weisome.repository.window.WindowStateRepo
 import com.rocybyte.weisome.window.SavedWindowState
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,18 +91,23 @@ class WindowStateViewModelTest {
 
     @Test
     /** Verifies trailing-edge debounce persists only the most recent observation. */
-    fun `debounce persists only the latest state`() = runBlocking {
-        val repository = RecordingWindowStateRepo()
-        val viewModel = loadedViewModel(repository, debounceMillis = 30)
-        viewModel.onWindowChanged(observation(bounds = bounds(x = 50)))
+    fun `debounce persists only the latest state`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val repository = RecordingWindowStateRepo()
+            val viewModel = loadedViewModel(repository, debounceMillis = 30)
+            viewModel.onWindowChanged(observation(bounds = bounds(x = 50)))
 
-        viewModel.onWindowChanged(observation(bounds = bounds(x = 100)))
-        delay(10)
-        val latest = bounds(x = 200)
-        viewModel.onWindowChanged(observation(bounds = latest))
-        delay(50)
+            viewModel.onWindowChanged(observation(bounds = bounds(x = 100)))
+            advanceTimeBy(10)
+            val latest = bounds(x = 200)
+            viewModel.onWindowChanged(observation(bounds = latest))
+            advanceTimeBy(50)
 
-        assertEquals(listOf(latest), repository.savedStates)
+            assertEquals(listOf(latest), repository.savedStates)
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     @Test
