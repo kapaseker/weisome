@@ -520,14 +520,15 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
     )
 
     /**
-     * Returns Paper's heading metrics: font sizes aligned to the hydrogen heading scale, a top margin
-     * descending 32/28/24/20/16/12 and a bottom margin 18/16/14/12/10/8 (even px, 4px/2px steps).
+     * Returns Paper's heading metrics: a 28-based descending size scale 28/26/22/18/16/16 floored at the
+     * 16px body minimum, a top margin descending 32/28/24/20/16/12 and a bottom margin 18/16/14/12/10/8
+     * (even px, 4px/2px steps).
      */
     private fun heading(level: Int): HeadingSpec = when (level) {
-        1 -> HeadingSpec("30px", "1.18", "32px", "18px", "#17172a", "-0.045em")
-        2 -> HeadingSpec("28px", "1.35", "28px", "16px", "#17172a", "-0.025em", borderBottom = true)
-        3 -> HeadingSpec("24px", "1.35", "24px", "14px", "#2b7fd8", "-0.025em")
-        4 -> HeadingSpec("20px", "1.35", "20px", "12px", "#17172a", "-0.025em")
+        1 -> HeadingSpec("28px", "1.18", "32px", "18px", "#17172a", "-0.045em")
+        2 -> HeadingSpec("26px", "1.35", "28px", "16px", "#17172a", "-0.025em", borderBottom = true)
+        3 -> HeadingSpec("22px", "1.35", "24px", "14px", "#2b7fd8", "-0.025em")
+        4 -> HeadingSpec("18px", "1.35", "20px", "12px", "#17172a", "-0.025em")
         5 -> HeadingSpec("16px", "1.35", "16px", "10px", "#17172a", "0.02em")
         else -> HeadingSpec("16px", "1.35", "12px", "8px", "#555568", "0.08em")
     }
@@ -537,7 +538,7 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
         val spec = heading(level)
         // Upstream padding-bottom: 0.42em at h2's 28px = 11.76px, rounded to the nearest even 12px.
         val border = if (spec.borderBottom) " padding-bottom: 12px; border-bottom: 1px solid #e8e0cf;" else ""
-        return "font-size: ${spec.size}; font-weight: 800; line-height: ${spec.lineHeight}; " +
+        return "font-size: ${spec.size}; font-weight: 600; line-height: ${spec.lineHeight}; " +
             "margin: ${spec.top} 0 ${spec.bottom}; color: ${spec.color}; letter-spacing: ${spec.letterSpacing};$border"
     }
 
@@ -579,12 +580,12 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
     }
 
     override val paragraphCss =
-        "font-size: 16px; line-height: 1.82; letter-spacing: 0.012em; margin: 16px 0; color: $fontColor; word-break: break-word;"
+        "font-size: 15px; line-height: 1.82; letter-spacing: 0.012em; margin: 16px 0; color: $fontColor; word-break: break-word;"
     override val quoteParagraphCss =
-        "font-size: 16px; line-height: 1.82; letter-spacing: 0.012em; margin: 0; color: #555568; word-break: break-word;"
+        "font-size: 15px; line-height: 1.82; letter-spacing: 0.012em; margin: 0; color: #555568; word-break: break-word;"
     // Upstream 26.4px/2.56px floored to even px per the export unit rule.
     override val listCss = "padding-left: 26px; margin: 16px 0;"
-    override val listItemCss = "font-size: 16px; line-height: 1.82; margin: 5.44px 0; padding-left: 2px; color: $fontColor;"
+    override val listItemCss = "font-size: 15px; line-height: 1.82; margin: 5.44px 0; padding-left: 2px; color: $fontColor;"
     // ponytail: inline CSS cannot target ::marker without recoloring item text; add explicit marker spans if needed.
     override val orderedListItemCss = listItemCss
     override val nestedListCss = "padding-left: 26px; margin: 3.2px 0;"
@@ -627,7 +628,7 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
         "position: relative; margin: 16px 0 0; padding: 24.8px 28px 23.2px 50px; border: 0; " +
             "border-radius: 18px; color: #555568; background: #faf6eb;"
     override val quoteOpenCss =
-        "position: absolute; top: 1.5px; left: 6px; color: #f4d758; font-size: 73.6px; font-weight: 700; line-height: 1;"
+        "position: absolute; top: 1.5px; left: 6px; color: #f4d758; font-size: 58px; font-weight: 700; line-height: 1;"
     override val quoteHasClosingMark = false
     override val hrCss =
         "width: 42%; height: 5px; margin: 51.2px auto; border: 0; border-radius: 50%; " +
@@ -638,9 +639,9 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
     override val tableCellDividerCss = "1px solid #e8e0cf"
     override val thCss =
         "padding: 11.52px 14.4px; color: #17172a; background: rgba(43, 127, 216, 0.10); text-align: left; " +
-            "font-size: 16px; line-height: 1.82; font-weight: 800;"
+            "font-size: 15px; line-height: 1.82; font-weight: 800;"
     override val tdCss =
-        "padding: 11.52px 14.4px; color: #1a1a2e; font-size: 16px; line-height: 1.82;"
+        "padding: 11.52px 14.4px; color: #1a1a2e; font-size: 15px; line-height: 1.82;"
     override val stripedTdCss = "$tdCss background: #faf6eb;"
     override val h1HasPrefix = false
     override val linkHasIcon = false

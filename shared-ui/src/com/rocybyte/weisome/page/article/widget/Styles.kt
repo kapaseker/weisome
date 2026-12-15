@@ -549,8 +549,8 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     h1Centered = false,
     headingBorderColor = Color.Transparent,
     headingBottomBorderColor = Color(0xFFE8E0CF),
-    bodyFontSize = 16.sp,
-    bodyLineHeight = 29.12.sp,
+    bodyFontSize = 15.sp,
+    bodyLineHeight = 27.3.sp,
     paragraphTopMargin = 16,
     paragraphBottomMargin = 16,
     quoteParagraphTopMargin = 0,
@@ -590,8 +590,8 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     tableStripeBackground = Color(0xFFFAF6EB),
     tableCellPaddingHorizontal = 14,
     tableCellPaddingVertical = 12,
-    tableFontSize = 16.sp,
-    tableLineHeight = 29.12.sp,
+    tableFontSize = 15.sp,
+    tableLineHeight = 27.3.sp,
     ruleIsGradient = false,
     ruleGradient = emptyList(),
     ruleSolidColor = Color(0xFFF4D758),
@@ -607,12 +607,12 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     headingSpecs = listOf(
         // WeiSome: the top margin descends 32/28/24/20/16/12 and the bottom 18/16/14/12/10/8
         // (even, 4px/2px steps); the h2 border gap stays 12px.
-        HeadingSpec(30f, FontWeight.ExtraBold, 32, 18, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.18f),
-        HeadingSpec(28f, FontWeight.ExtraBold, 28, 16, borderLeft = false, borderWidth = 0.dp, borderBottom = true, muted = false, lineHeightMultiplier = 1.35f, borderBottomGap = 12.dp),
-        HeadingSpec(24f, FontWeight.ExtraBold, 24, 14, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.35f),
-        HeadingSpec(20f, FontWeight.ExtraBold, 20, 12, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.35f),
-        HeadingSpec(16f, FontWeight.ExtraBold, 16, 10, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.35f),
-        HeadingSpec(16f, FontWeight.ExtraBold, 12, 8, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = true, lineHeightMultiplier = 1.35f),
+        HeadingSpec(28f, FontWeight.SemiBold, 32, 18, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.18f),
+        HeadingSpec(26f, FontWeight.SemiBold, 28, 16, borderLeft = false, borderWidth = 0.dp, borderBottom = true, muted = false, lineHeightMultiplier = 1.35f, borderBottomGap = 12.dp),
+        HeadingSpec(22f, FontWeight.SemiBold, 24, 14, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.35f),
+        HeadingSpec(18f, FontWeight.SemiBold, 20, 12, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.35f),
+        HeadingSpec(16f, FontWeight.SemiBold, 16, 10, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = false, lineHeightMultiplier = 1.35f),
+        HeadingSpec(16f, FontWeight.SemiBold, 12, 8, borderLeft = false, borderWidth = 0.dp, borderBottom = false, muted = true, lineHeightMultiplier = 1.35f),
     ),
     h1AccentBar = true,
     h2AccentDots = true,
@@ -620,8 +620,8 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     quoteCornerRadius = 18.dp,
     quoteShadowElevation = 10.dp,
     quoteMarkColor = Color(0xFFF4D758),
-    // Export uses 73.6px, but the system font draws a taller ink for the mark glyph;
-    // 58sp yields the same ~20px ink height as the export, keeping a gap above the text.
+    // Upstream uses 4.6rem (73.6px), but the system font draws a taller ink for the mark glyph;
+    // both sides use 58 so the preview sp and export px stay 1:1 per the project convention.
     quoteMarkFontSize = 58.sp,
     quoteMarkWeight = FontWeight.Bold,
     quoteMarkInkTop = 6.dp,
