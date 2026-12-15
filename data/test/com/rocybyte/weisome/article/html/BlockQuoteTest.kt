@@ -104,9 +104,13 @@ class BlockQuoteTest {
             codeTheme = githubLightCode,
         )
 
-        assertTrue(html.contains("border-radius: 18px"))
+        assertTrue(html.contains("padding: 12px;"))
+        assertTrue(html.contains("<img src=\"data:image/png;base64,"))
+        assertTrue(html.contains("width: 27.2px; height: 23.2px; margin: 0 0 8px;"))
+        assertTrue(!html.contains("height: 32px; overflow: hidden;"))
+        assertTrue(html.contains("border-radius: 10px"))
         assertTrue(html.contains("box-shadow: 0 10px 34px rgba(62, 48, 22, 0.10)"))
-        assertEquals(1, html.count { it == '\u201c' })
+        assertEquals(0, html.count { it == '\u201c' })
         assertEquals(0, html.count { it == '\u201d' })
     }
 

@@ -106,6 +106,17 @@ class MarkdownPreviewStylesTest {
     }
 
     @Test
+    /** Verifies Paper rounds inline code in body and heading contexts, and uses an integer block size. */
+    fun `rounds paper code font sizes`() {
+        val styles = previewStylesFor(MarkdownThemeId.TYPORA_PAPER)
+
+        assertEquals(13.sp, styles.inlineCodeFontSize(styles.bodyFontSize))
+        assertEquals(listOf(25.sp, 23.sp, 19.sp, 16.sp, 14.sp, 14.sp),
+            (1..6).map { styles.inlineCodeFontSize(styles.headingFontSize(it)) })
+        assertEquals(14.sp, styles.codeBlockFontSize)
+    }
+
+    @Test
     /** Verifies the Paper table has an opaque surface and theme-colored 1dp cell dividers. */
     fun `uses the paper table surface and dividers`() {
         val styles = previewStylesFor(MarkdownThemeId.TYPORA_PAPER)
@@ -124,7 +135,13 @@ class MarkdownPreviewStylesTest {
         assertEquals(Color(0xFFFAF6EB), styles.quoteNestedBackground)
         assertEquals(0.dp, styles.quoteNestedShadowElevation)
         assertEquals(0, styles.quoteNestedBottomMargin)
-        assertEquals(6.dp, styles.quoteMarkInkTop)
+        assertEquals(10.dp, styles.quoteCornerRadius)
+        assertEquals(null, styles.quoteMarkInkTop)
+        kotlin.test.assertNotNull(styles.quoteMarkImage)
+        assertEquals(listOf(12, 12, 12, 12), listOf(
+            styles.quotePaddingStart, styles.quotePaddingEnd, styles.quotePaddingTop, styles.quotePaddingBottom,
+        ))
+        assertEquals(false, styles.quotePaddingFollowsMark)
         assertEquals(Color(0xFFE8E0CF), styles.inlineCodeBorderColor)
         assertEquals(37.dp, styles.quoteMinHeight)
         assertEquals(FontWeight.Bold, styles.quoteMarkWeight)

@@ -106,6 +106,7 @@ class CodeBlockTest {
             CodeThemes.forId(CodeThemeId.MATRIX),
         )
 
+        assertTrue(html.contains("font-size: 14px;"))
         assertTrue(html.contains("background: #ff5f57"))
         assertTrue(html.contains("background: #febc2e"))
         assertTrue(html.contains("background: #28c840"))

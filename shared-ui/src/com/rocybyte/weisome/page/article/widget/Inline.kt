@@ -71,7 +71,7 @@ internal fun InlineMarkdownText(
         val codeStyle = LocalWeiSomeTextStyle.current.merge(
             TextStyle(
                 color = styles.inlineCodeColor,
-                fontSize = fontSize * styles.inlineCodeFontScale,
+                fontSize = styles.inlineCodeFontSize(fontSize),
                 fontStyle = FontStyle.Normal,
             ),
         )

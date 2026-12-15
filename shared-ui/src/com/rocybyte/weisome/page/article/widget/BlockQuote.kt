@@ -7,6 +7,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -54,7 +56,7 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
     val openingOffsetX = if (styles.quoteHasClosingMark) 6.dp else (styles.quoteMarkInkTop ?: 21.dp)
     // When the mark is ink-anchored, text starts a gap equal to the mark's ink-top margin right
     // of the measured mark ink, keeping the mark-to-text spacing consistent across fonts.
-    val startPadding = styles.quoteMarkInkTop?.let { gap ->
+    val startPadding = styles.quoteMarkInkTop?.takeIf { styles.quotePaddingFollowsMark }?.let { gap ->
         openingLayout?.getBoundingBox(0)?.let { bbox ->
             with(density) { openingOffsetX + (bbox.right - bbox.left).toDp() + gap }
         }
@@ -96,10 +98,19 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
                 ),
         ) {
             Column {
+                if (styles.quoteHasMarks) {
+                    styles.quoteMarkImage?.let { image ->
+                        Image(
+                            bitmap = image.value,
+                            contentDescription = null,
+                            modifier = Modifier.padding(bottom = 8.dp).size(width = 27.2.dp, height = 23.2.dp),
+                        )
+                    }
+                }
                 RenderBlocks(block.blocks, inQuote = true)
             }
         }
-        if (styles.quoteHasMarks) {
+        if (styles.quoteHasMarks && styles.quoteMarkImage == null) {
             // Ink-anchored marks position themselves from the measured glyph bounds inside QuoteMark.
             val openingModifier = if (styles.quoteMarkInkTop != null) {
                 Modifier

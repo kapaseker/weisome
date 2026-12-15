@@ -8,6 +8,7 @@ internal fun renderInline(
     inlines: List<MarkdownInline>,
     styles: MarkdownExportStyles,
     imageShadow: Boolean = true,
+    inlineCodeCss: String = styles.inlineCodeCss,
 ): String = inlines.joinToString("") { inline ->
     when (inline) {
         is MarkdownInline.Text -> escapeHtml(inline.value)
@@ -15,7 +16,7 @@ internal fun renderInline(
             styles.boldColor?.let { "<strong style=\"color: $it;\">${escapeHtml(inline.value)}</strong>" }
                 ?: "<strong>${escapeHtml(inline.value)}</strong>"
         is MarkdownInline.Italic -> "<em style=\"${styles.emCss}\">${escapeHtml(inline.value)}</em>"
-        is MarkdownInline.Code -> "<code style=\"${styles.inlineCodeCss}\">${escapeHtml(inline.value)}</code>"
+        is MarkdownInline.Code -> "<code style=\"${inlineCodeCss}\">${escapeHtml(inline.value)}</code>"
         is MarkdownInline.Link ->
             "<a href=\"${escapeHtml(inline.url)}\" style=\"${styles.linkCss}\">${escapeHtml(inline.text)}</a>${if (styles.linkHasIcon) styles.linkIconSpan else ""}"
 

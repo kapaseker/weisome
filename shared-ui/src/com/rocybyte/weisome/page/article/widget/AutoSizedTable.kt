@@ -67,7 +67,7 @@ internal fun AutoSizedTable(block: MarkdownBlock.Table, styles: MarkdownPreviewS
                         is MarkdownInline.Code, is MarkdownInline.Image -> {
                             val width = if (inline is MarkdownInline.Code) {
                                 val codeStyle = baseTextStyle.merge(
-                                    TextStyle(fontSize = style.fontSize * styles.inlineCodeFontScale, fontStyle = FontStyle.Normal),
+                                    TextStyle(fontSize = styles.inlineCodeFontSize(style.fontSize), fontStyle = FontStyle.Normal),
                                 )
                                 val widthPx = textMeasurer.measure(inline.value, codeStyle, maxLines = 1).size.width
                                 with(density) { (widthPx + codePadding).toSp() }

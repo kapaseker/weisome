@@ -20,5 +20,5 @@ internal fun renderHeading(
     val prefix = styles.headingPrefixHtml(block.level)
     val suffix = styles.headingSuffixHtml(block.level)
     val css = withWechatTextFont(styles.headingCss(block.level, atDocumentStart))
-    return "<h${block.level} style=\"$css\">$prefix${renderInline(content, styles)}$suffix</h${block.level}>"
+    return "<h${block.level} style=\"$css\">$prefix${renderInline(content, styles, inlineCodeCss = styles.headingInlineCodeCss(block.level))}$suffix</h${block.level}>"
 }

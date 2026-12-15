@@ -13,6 +13,22 @@ import kotlin.test.assertEquals
 
 class HeadingTest {
     @Test
+    /** Verifies Paper serializes whole-pixel inline code while retaining each heading's scale. */
+    fun `rounds paper inline code in headings`() {
+        val expectedSizes = listOf(25, 23, 19, 16, 14, 14)
+        expectedSizes.forEachIndexed { index, size ->
+            val html = renderHeading(
+                MarkdownBlock.Heading(index + 1, listOf(MarkdownInline.Code("value"))),
+                TyporaPaperExportStyles,
+            )
+            val codeCss = html.substringAfter("<code style=\"").substringBefore("\"")
+            kotlin.test.assertTrue(codeCss.contains("font-size: ${size}px;"))
+        }
+        val body = renderInline(listOf(MarkdownInline.Code("value")), TyporaPaperExportStyles)
+        kotlin.test.assertTrue(body.contains("font-size: 13px;"))
+    }
+
+    @Test
     /** Verifies a level-one heading renders the hydrogen style and blue "#" prefix. */
     fun `renders a level one heading with inline style`() {
         assertEquals(

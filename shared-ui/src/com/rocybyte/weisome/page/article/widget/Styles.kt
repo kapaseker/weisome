@@ -6,6 +6,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlin.io.encoding.Base64
+import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -17,6 +18,7 @@ import com.rocybyte.weisome.article.CodeTheme
 import com.rocybyte.weisome.article.MarkdownThemeId
 import com.rocybyte.weisome.article.MarkdownInline
 import com.rocybyte.weisome.article.SmartBlueHeadingLogoPngBase64
+import com.rocybyte.weisome.article.TyporaPaperQuoteMarkPngBase64
 
 /** Typography and decoration spec for one heading level. */
 internal data class HeadingSpec(
@@ -104,6 +106,8 @@ internal data class MarkdownPreviewStyles(
     val inlineCodeFontScale: Float,
     val inlineCodeCornerRadius: Dp,
     val inlineCodeBorderColor: Color = Color.Transparent,
+    /** Rounds scaled inline-code sizes to whole sp for themes with an integer type scale. */
+    val roundInlineCodeFontSize: Boolean = false,
     val codeBlockTopMargin: Int,
     val codeBlockBottomMargin: Int,
     val codeBlockCornerShape: androidx.compose.foundation.shape.RoundedCornerShape,
@@ -157,6 +161,10 @@ internal data class MarkdownPreviewStyles(
     val quoteNestedBottomMargin: Int? = null,
     /** When set, the opening mark's ink top is anchored this far below the card top, matching the export CSS; null keeps the legacy top-left offset. */
     val quoteMarkInkTop: Dp? = null,
+    /** Whether the measured quote mark determines the content start padding. */
+    val quotePaddingFollowsMark: Boolean = true,
+    /** Optional image decoration placed above the quote content without a font line box. */
+    val quoteMarkImage: Lazy<ImageBitmap>? = null,
     val quoteMarkWeight: FontWeight = FontWeight.ExtraBold,
     /** Glyphs of the decorative opening/closing quote marks (quoteHasMarks only). */
     val quoteOpenMark: String = "\u201C",
@@ -219,6 +227,12 @@ internal data class MarkdownPreviewStyles(
     /** Pill text color of the code-block language label. */
     val codeBlockLangLabelTextColor: Color = Color.Unspecified,
 ) {
+    /** Scales inline code relative to its surrounding text, rounding when required by the theme. */
+    fun inlineCodeFontSize(fontSize: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.unit.TextUnit {
+        val scaled = fontSize * inlineCodeFontScale
+        return if (roundInlineCodeFontSize) scaled.value.roundToInt().sp else scaled
+    }
+
     /** Returns the heading spec for a level from 1 to 6. */
     fun headingSpec(level: Int): HeadingSpec = headingSpecs[(level - 1).coerceIn(0, headingSpecs.lastIndex)]
 
@@ -561,10 +575,11 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     quoteHasBackground = true,
     quoteHasMarks = true,
     quoteHasHover = false,
-    quotePaddingStart = 59,
-    quotePaddingEnd = 28,
-    quotePaddingTop = 25,
-    quotePaddingBottom = 23,
+    quotePaddingStart = 12,
+    quotePaddingEnd = 12,
+    quotePaddingTop = 12,
+    quotePaddingBottom = 12,
+    quotePaddingFollowsMark = false,
     quoteVerticalMargin = 27,
     quoteNestedVerticalMargin = 16,
     inlineCodeColor = Color(0xFFB43C50),
@@ -572,12 +587,13 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     inlineCodeFontScale = 0.88f,
     inlineCodeCornerRadius = 6.dp,
     inlineCodeBorderColor = Color(0xFFE8E0CF),
+    roundInlineCodeFontSize = true,
     codeBlockTopMargin = 24,
     codeBlockBottomMargin = 24,
     codeBlockCornerShape = androidx.compose.foundation.shape.RoundedCornerShape(15.dp),
     codeBlockPaddingVertical = 20,
     codeBlockPaddingHorizontal = 19,
-    codeBlockFontSize = 14.08.sp,
+    codeBlockFontSize = 14.sp,
     codeBlockLineHeight = 23.65.sp,
     strikethroughColor = Color(0xFF1A1A2E),
     tableBorderColor = Color(0xFFE8E0CF),
@@ -617,14 +633,14 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     h1AccentBar = true,
     h2AccentDots = true,
     quoteBorderWidth = 0.dp,
-    quoteCornerRadius = 18.dp,
+    quoteCornerRadius = 10.dp,
     quoteShadowElevation = 10.dp,
     quoteMarkColor = Color(0xFFF4D758),
     // Upstream uses 4.6rem (73.6px), but the system font draws a taller ink for the mark glyph;
     // both sides use 58 so the preview sp and export px stay 1:1 per the project convention.
     quoteMarkFontSize = 58.sp,
     quoteMarkWeight = FontWeight.Bold,
-    quoteMarkInkTop = 6.dp,
+    quoteMarkImage = lazy { Base64.decode(TyporaPaperQuoteMarkPngBase64).decodeToImageBitmap() },
     quoteMinHeight = 37.dp,
     quoteNestedBackground = Color(0xFFFAF6EB),
     quoteNestedShadowElevation = 0.dp,

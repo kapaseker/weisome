@@ -62,6 +62,9 @@ internal abstract class MarkdownExportStyles {
     abstract val taskItemPrefixCss: String
 
     abstract val inlineCodeCss: String
+
+    /** Returns inline-code styling for a heading, inheriting the theme default unless overridden. */
+    open fun headingInlineCodeCss(level: Int): String = inlineCodeCss
     abstract val codeBlockCss: String
 
     /**
@@ -100,6 +103,9 @@ internal abstract class MarkdownExportStyles {
     /** Shared typography of the decorative opening and closing quote marks (quoteHasMarks only). */
     open val quoteOpenCss: String get() = ""
     open val quoteCloseCss: String get() = ""
+
+    /** Opening decoration markup, allowing image assets without font line-box spacing. */
+    open val quoteOpeningHtml: String get() = "<span style=\"$quoteOpenCss\">$quoteOpenMark</span>"
 
     /** Whether a decorative closing quote is rendered alongside the opening quote. */
     open val quoteHasClosingMark: Boolean get() = true
@@ -592,8 +598,14 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
     override val taskItemPrefixCss = "list-style: none; "
     override val inlineCodeCss =
         "color: #b43c50; background: #f5efe1; margin: 0 0.08em; padding: 0.16em 0.38em; " +
-            "border: 1px solid #e8e0cf; border-radius: 6px; font-family: $monospaceFont; font-size: 0.88em; " +
+            "border: 1px solid #e8e0cf; border-radius: 6px; font-family: $monospaceFont; font-size: 13px; " +
             "white-space: break-spaces; overflow-wrap: anywhere; word-break: break-all; box-decoration-break: clone;"
+    /** Preserves heading-relative code sizing while rounding the result to whole pixels. */
+    override fun headingInlineCodeCss(level: Int): String {
+        val size = (heading(level).size.removeSuffix("px").toFloat() * 0.88f).roundToInt()
+        return inlineCodeCss.replace("font-size: 13px;", "font-size: ${size}px;")
+    }
+
     override val codeBlockCss =
         "font-family: $monospaceFont; margin: 24px 0; border: 1px solid #d9dde5; border-radius: 15px; " +
             "background: #eef0f4; box-shadow: 0 12px 30px rgba(62, 48, 22, 0.10); overflow: hidden;"
@@ -607,7 +619,7 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
     /** Keeps the active code palette while applying Paper's inner spacing and line rhythm. */
     override fun codeElementCss(codeTheme: CodeTheme) =
         "display: block; min-width: 100%; box-sizing: border-box; overflow-x: auto; font-weight: 400; " +
-            "font-size: 14.08px; line-height: 1.68; padding: 20px 19.2px; margin: 0; word-break: normal; " +
+            "font-size: 14px; line-height: 1.68; padding: 20px 19.2px; margin: 0; word-break: normal; " +
             "white-space: nowrap; font-family: $monospaceFont; color: ${codeTheme.codeRgb.toCssColor()}; background: ${codeTheme.backgroundRgb.toCssColor()};"
 
     override val emCss = "font-style: italic; color: #555568;"
@@ -621,14 +633,15 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
             "box-shadow: 0 12px 32px rgba(62, 48, 22, 0.10);"
     override val tableImgCss = "display: block; margin: 0 auto; max-width: 100%; border-radius: 14px;"
     override val blockquoteCss =
-        "position: relative; min-height: 36.8px; margin: 27.2px 0; padding: 24.8px 28px 23.2px 50px; " +
-            "overflow: hidden; border: 0; border-radius: 18px; color: #555568; background: #ffffff; " +
+        "position: relative; min-height: 36.8px; margin: 27.2px 0; padding: 12px; " +
+            "overflow: hidden; border: 0; border-radius: 10px; color: #555568; background: #ffffff; " +
             "box-shadow: 0 10px 34px rgba(62, 48, 22, 0.10);"
     override val nestedBlockquoteCss =
-        "position: relative; margin: 16px 0 0; padding: 24.8px 28px 23.2px 50px; border: 0; " +
-            "border-radius: 18px; color: #555568; background: #faf6eb;"
-    override val quoteOpenCss =
-        "position: absolute; top: 1.5px; left: 6px; color: #f4d758; font-size: 58px; font-weight: 700; line-height: 1;"
+        "position: relative; margin: 16px 0 0; padding: 12px; border: 0; " +
+            "border-radius: 10px; color: #555568; background: #faf6eb;"
+    override val quoteOpeningHtml =
+        "<img src=\"data:image/png;base64,$TyporaPaperQuoteMarkPngBase64\" alt=\"\" " +
+            "width=\"27\" height=\"23\" style=\"display: block; width: 27.2px; height: 23.2px; margin: 0 0 8px;\"/>"
     override val quoteHasClosingMark = false
     override val hrCss =
         "width: 42%; height: 5px; margin: 51.2px auto; border: 0; border-radius: 50%; " +

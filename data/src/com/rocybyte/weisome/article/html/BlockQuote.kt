@@ -15,7 +15,7 @@ internal fun renderBlockQuote(
     val inner = block.blocks.joinToString("\n") { renderBlock(it, inQuote = true, styles, codeTheme) }
     val marks = if (styles.quoteHasMarks) {
         val closeMark = if (styles.quoteHasClosingMark) "<span style=\"${styles.quoteCloseCss}\">${styles.quoteCloseMark}</span>" else ""
-        "<span style=\"${styles.quoteOpenCss}\">${styles.quoteOpenMark}</span>$inner$closeMark"
+        "${styles.quoteOpeningHtml}$inner$closeMark"
     } else {
         inner
     }
