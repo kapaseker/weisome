@@ -1,5 +1,6 @@
 package com.rocybyte.weisome
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.ApplicationScope
@@ -41,6 +43,9 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.math.roundToInt
+
+/** DESIGN.md `outline-variant` token, used for the floating window's self-drawn edge. */
+private val WindowBorderColor = Color(0xFFC1C6D7)
 
 /** Hosts the application-level ViewModel and creates the window after state restoration completes. */
 @Composable
@@ -123,7 +128,20 @@ private fun ApplicationScope.WeiSomeWindow(
             onDispose {}
         }
         // 无边框窗口自绘圆角；透明窗口无法绘制窗外投影，阴影省略。
-        Box(modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))) {
+        // 浮动态沿圆角画 1dp outline-variant 边框，便于在桌面背景中辨认窗口边界；最大化时省略（与预览一致）。
+        val isMaximized = windowState.placement == WindowPlacement.Maximized
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(RoundedCornerShape(16.dp))
+                .then(
+                    if (isMaximized) {
+                        Modifier
+                    } else {
+                        Modifier.border(1.dp, WindowBorderColor, RoundedCornerShape(16.dp))
+                    },
+                ),
+        ) {
             WeiSomeApp(
                 windowControls = WindowControls(
                     maximized = { windowState.placement == WindowPlacement.Maximized },
