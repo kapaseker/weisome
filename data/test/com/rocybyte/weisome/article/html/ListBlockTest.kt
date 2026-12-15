@@ -15,7 +15,7 @@ class ListBlockTest {
     fun `renders unordered lists with unordered markup`() {
         assertEquals(
             "<ul style=\"padding-left: 28px; margin: 16px 0;\">" +
-                "<li><section style=\"font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87);\">One</section></li></ul>",
+                "<li><section style=\"text-align: left; font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87);\">One</section></li></ul>",
             renderListBlock(listBlock(ordered = false, "One"), HydrogenExportStyles),
         )
     }
@@ -25,8 +25,8 @@ class ListBlockTest {
     fun `renders ordered lists with ordered markup`() {
         assertEquals(
             "<ol style=\"padding-left: 28px; margin: 16px 0;\">" +
-                "<li><section style=\"font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87); padding-left: 6px;\">First</section></li>" +
-                "<li><section style=\"font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87); padding-left: 6px;\">Second</section></li></ol>",
+                "<li><section style=\"text-align: left; font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87); padding-left: 6px;\">First</section></li>" +
+                "<li><section style=\"text-align: left; font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87); padding-left: 6px;\">Second</section></li></ol>",
             renderListBlock(listBlock(ordered = true, "First", "Second"), HydrogenExportStyles),
         )
     }
@@ -68,7 +68,7 @@ class ListBlockTest {
         val html = renderListBlock(block, HydrogenExportStyles)
 
         assertTrue(html.contains("Parent<ul style=\"padding-left: 28px; margin: 3px 0 0;\">"))
-        assertTrue(html.contains("<li><section style=\"font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87);\">Child</section></li></ul></section></li>"))
+        assertTrue(html.contains("<li><section style=\"text-align: left; font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87);\">Child</section></li></ul></section></li>"))
     }
 
     @Test
@@ -89,7 +89,7 @@ class ListBlockTest {
         val html = renderListBlock(block, HydrogenExportStyles)
 
         assertEquals(
-            "<ul style=\"padding-left: 28px; margin: 16px 0;\"><li><section style=\"font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87);\">" +
+            "<ul style=\"padding-left: 28px; margin: 16px 0;\"><li><section style=\"text-align: left; font-size: 16px; line-height: 1.75; margin-bottom: 0; color: rgba(46, 36, 36, 0.87);\">" +
                 "<strong>后台服务的软内存上限</strong>：Android 18 会逐步启用进程级软内存上限。</section></li></ul>",
             html,
         )

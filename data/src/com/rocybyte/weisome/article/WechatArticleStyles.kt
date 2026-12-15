@@ -159,16 +159,22 @@ internal fun Int.toCssColor(): String = "#" + (this and 0xFFFFFF).toString(16).p
 private const val monospaceFont = "Menlo, Monaco, Consolas, 'Courier New', monospace"
 private const val preferredTextFont = "'Microsoft YaHei'"
 
-/** Gives exported prose and headings the preferred font, with the theme's font as a fallback. */
+/**
+ * Gives exported prose and headings the preferred font, with the theme's font as a fallback, and
+ * pins `text-align: left` so the paste target's justified default cannot stretch a short wrapped
+ * line (a long unbreakable URL wrapping to the next line leaves the CJK first line sparse).
+ * Declared ahead of the theme css so a theme's own `text-align: center` still wins the cascade.
+ */
 internal fun withWechatTextFont(css: String): String {
     val familyProperty = "font-family: "
     val declaration = css.indexOf(familyProperty)
-    return if (declaration >= 0) {
+    val fontApplied = if (declaration >= 0) {
         val valueStart = declaration + familyProperty.length
         css.substring(0, valueStart) + "$preferredTextFont, " + css.substring(valueStart)
     } else {
         "$familyProperty$preferredTextFont, sans-serif; $css"
     }
+    return "text-align: left; $fontApplied"
 }
 
 /** Hydrogen export styles; values mirror docs/theme/hydrogen/hydrogen.scss. */
@@ -332,10 +338,11 @@ internal object GitHubExportStyles : MarkdownExportStyles() {
     override val quoteParagraphCss =
         "font-size: 16px; line-height: 1.5; margin: 0 0 16px; color: #59636e; word-break: break-word;"
 
-    override val listCss = "padding-left: 2em; margin: 0 0 16px;"
+    // 2em at the 16px body size, pinned to px: the export must not carry em units.
+    override val listCss = "padding-left: 32px; margin: 0 0 16px;"
     override val listItemCss = "font-size: 16px; line-height: 1.5; margin-top: 0.25em; color: $fontColor;"
     override val orderedListItemCss = "font-size: 16px; line-height: 1.5; margin-top: 0.25em; color: $fontColor;"
-    override val nestedListCss = "padding-left: 2em; margin: 0;"
+    override val nestedListCss = "padding-left: 32px; margin: 0;"
     override val taskItemPrefixCss = "list-style: none; "
 
     override val inlineCodeCss =
@@ -575,11 +582,12 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
         "font-size: 16px; line-height: 1.82; letter-spacing: 0.012em; margin: 16px 0; color: $fontColor; word-break: break-word;"
     override val quoteParagraphCss =
         "font-size: 16px; line-height: 1.82; letter-spacing: 0.012em; margin: 0; color: #555568; word-break: break-word;"
-    override val listCss = "padding-left: 26.4px; margin: 16px 0;"
-    override val listItemCss = "font-size: 16px; line-height: 1.82; margin: 5.44px 0; padding-left: 2.56px; color: $fontColor;"
+    // Upstream 26.4px/2.56px floored to even px per the export unit rule.
+    override val listCss = "padding-left: 26px; margin: 16px 0;"
+    override val listItemCss = "font-size: 16px; line-height: 1.82; margin: 5.44px 0; padding-left: 2px; color: $fontColor;"
     // ponytail: inline CSS cannot target ::marker without recoloring item text; add explicit marker spans if needed.
     override val orderedListItemCss = listItemCss
-    override val nestedListCss = "padding-left: 26.4px; margin: 3.2px 0;"
+    override val nestedListCss = "padding-left: 26px; margin: 3.2px 0;"
     override val taskItemPrefixCss = "list-style: none; "
     override val inlineCodeCss =
         "color: #b43c50; background: #f5efe1; margin: 0 0.08em; padding: 0.16em 0.38em; " +
@@ -1601,10 +1609,11 @@ internal object AyuExportStyles : MarkdownExportStyles() {
         "font-size: 16px; line-height: 1.6em; margin: 0.75em 0 0.45em; color: $fontColor;"
     override val quoteParagraphCss = paragraphCss
 
-    override val listCss = "padding-left: 1.3em; margin: 0.75em 0 0.45em;"
+    // Upstream 1.3em/2em converted at the 16px body size (20.8→20, 32) and floored to even px.
+    override val listCss = "padding-left: 20px; margin: 0.75em 0 0.45em;"
     override val listItemCss = "font-size: 16px; line-height: 1.6em; margin-top: 0.25em; color: $fontColor;"
     override val orderedListItemCss = listItemCss
-    override val nestedListCss = "padding-left: 2em; margin: 0;"
+    override val nestedListCss = "padding-left: 32px; margin: 0;"
     override val taskItemPrefixCss = "list-style: none; "
 
     override val inlineCodeCss =

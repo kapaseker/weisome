@@ -32,7 +32,9 @@ private fun renderList(block: MarkdownBlock.ListBlock, containerCss: String, sty
             null -> ""
         }
         val nested = item.child?.let { renderNestedList(it, styles) }.orEmpty()
-        "<li$liCss><section style=\"$itemCss\">$marker${renderInline(item.content, styles)}$nested</section></li>"
+        // text-align: left is pinned so the paste target's justified default cannot stretch a short
+        // first line after a long unbreakable URL wraps to the next line (sparse CJK characters).
+        "<li$liCss><section style=\"text-align: left; $itemCss\">$marker${renderInline(item.content, styles)}$nested</section></li>"
     }
     return "<$tag style=\"$containerCss\">$items</$tag>"
 }

@@ -17,7 +17,7 @@ class ClaudetteExportTest {
     /** Verifies the leading h1 carries the serif stack, keeps a 0 top margin, and draws the short clay underline. */
     fun `renders h1 with serif stack and short clay underline`() {
         val html = renderClaudette()
-        assertTrue(html.contains("<h1 style=\"font-size: 28px; font-weight: 460; line-height: 32px; margin: 0 0 32px; font-family: 'Microsoft YaHei', Georgia"))
+        assertTrue(html.contains("<h1 style=\"text-align: left; font-size: 28px; font-weight: 460; line-height: 32px; margin: 0 0 32px; font-family: 'Microsoft YaHei', Georgia"))
         assertTrue(html.contains("width: 40px; height: 2px; border-radius: 1px; background: #d97757; margin-top: 16px;"))
     }
 
