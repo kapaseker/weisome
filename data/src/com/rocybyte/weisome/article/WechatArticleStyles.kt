@@ -97,6 +97,9 @@ internal abstract class MarkdownExportStyles {
 
     abstract val blockquoteCss: String
 
+    /** Wrapper element for quotes; `section` escapes the paste target's built-in blockquote border. */
+    open val quoteTag: String get() = "blockquote"
+
     /** Blockquote margin override when nested inside another blockquote. */
     open val nestedBlockquoteCss: String get() = blockquoteCss
 
@@ -632,16 +635,17 @@ internal object TyporaPaperExportStyles : MarkdownExportStyles() {
         "display: block; margin: 27.2px auto; max-width: 100%; border-radius: 14px; " +
             "box-shadow: 0 12px 32px rgba(62, 48, 22, 0.10);"
     override val tableImgCss = "display: block; margin: 0 auto; max-width: 100%; border-radius: 14px;"
+    override val quoteTag = "section"
     override val blockquoteCss =
-        "position: relative; min-height: 36.8px; margin: 27.2px 0; padding: 12px; " +
-            "overflow: hidden; border: 0; border-radius: 10px; color: #555568; background: #ffffff; " +
-            "box-shadow: 0 10px 34px rgba(62, 48, 22, 0.10);"
+        "position: relative; min-height: 36.8px; margin: 16px 8px; padding: 12px; " +
+            "overflow: hidden; border: 0; border-left: 0; border-radius: 10px; color: #555568; background: #ffffff; " +
+            "box-shadow: 0 4px 12px rgba(62, 48, 22, 0.10);"
     override val nestedBlockquoteCss =
-        "position: relative; margin: 16px 0 0; padding: 12px; border: 0; " +
+        "position: relative; margin: 16px 0 0; padding: 12px; border: 0; border-left: 0; " +
             "border-radius: 10px; color: #555568; background: #faf6eb;"
     override val quoteOpeningHtml =
         "<img src=\"data:image/png;base64,$TyporaPaperQuoteMarkPngBase64\" alt=\"\" " +
-            "width=\"27\" height=\"23\" style=\"display: block; width: 27.2px; height: 23.2px; margin: 0 0 8px;\"/>"
+            "width=\"22\" height=\"18\" style=\"display: block; width: 22px; height: 18px; margin: 0 0 4px;\"/>"
     override val quoteHasClosingMark = false
     override val hrCss =
         "width: 42%; height: 5px; margin: 51.2px auto; border: 0; border-radius: 50%; " +

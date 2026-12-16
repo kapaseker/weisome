@@ -26,8 +26,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.tanh
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -50,6 +52,8 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
     val bottomMargin = if (nested) (styles.quoteNestedBottomMargin ?: styles.quoteNestedVerticalMargin) else verticalMargin
     val background = if (nested) (styles.quoteNestedBackground ?: styles.quoteBackground) else styles.quoteBackground
     val shadow = if (nested) (styles.quoteNestedShadowElevation ?: styles.quoteShadowElevation) else styles.quoteShadowElevation
+    val boxShadow = if (nested) null else styles.quoteBoxShadow
+    val horizontalMargin = if (nested) 0 else styles.quoteHorizontalMargin
     val density = LocalDensity.current
     var openingLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     // Left margin mirrors the ink-top margin so the mark sits evenly inside the card corner.
@@ -61,14 +65,27 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
             with(density) { openingOffsetX + (bbox.right - bbox.left).toDp() + gap }
         }
     } ?: styles.quotePaddingStart.dp
-    Box(Modifier.padding(top = verticalMargin.dp, bottom = bottomMargin.dp)) {
+    Box(
+        Modifier.padding(
+            start = horizontalMargin.dp,
+            end = horizontalMargin.dp,
+            top = verticalMargin.dp,
+            bottom = bottomMargin.dp,
+        ),
+    ) {
         // Background and left border are painted with drawBehind because the text inside is
         // a BoxWithConstraints, which does not support the intrinsic measurements that an
         // IntrinsicSize-based border Box would require.
         Box(
             Modifier
                 .then(if (styles.quoteHasHover) Modifier.hoverable(interactionSource) else Modifier)
-                .shadow(shadow, RoundedCornerShape(styles.quoteCornerRadius))
+                .then(
+                    if (boxShadow != null) {
+                        Modifier.drawBehind { drawCssBoxShadow(boxShadow, styles.quoteCornerRadius) }
+                    } else {
+                        Modifier.shadow(shadow, RoundedCornerShape(styles.quoteCornerRadius))
+                    },
+                )
                 .clip(RoundedCornerShape(styles.quoteCornerRadius))
                 .heightIn(min = styles.quoteMinHeight)
                 .drawBehind {
@@ -103,7 +120,7 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
                         Image(
                             bitmap = image.value,
                             contentDescription = null,
-                            modifier = Modifier.padding(bottom = 8.dp).size(width = 27.2.dp, height = 23.2.dp),
+                            modifier = Modifier.padding(bottom = 4.dp).size(width = 22.dp, height = 18.dp),
                         )
                     }
                 }
@@ -130,6 +147,47 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
             }
         }
     }
+}
+
+/**
+ * Draws a CSS box-shadow (offset-y, Gaussian blur radius, color) behind the card by stacking
+ * translucent expanded rounded rects; the cumulative alpha follows the Gaussian upper tail so
+ * the preview matches the export's `box-shadow` without relying on platform field shadows.
+ */
+private fun DrawScope.drawCssBoxShadow(spec: QuoteBoxShadow, cornerRadius: Dp) {
+    val blur = spec.blurRadius.toPx()
+    if (blur <= 0f) return
+    val sigma = blur / 2f
+    val radius = cornerRadius.toPx()
+    val offsetY = spec.offsetY.toPx()
+    val steps = 16
+    // Layers span from the card silhouette inward and outward by one blur radius; G_k is the
+    // fraction of background left unshadowed after every layer from the current one outward.
+    var nextG = 1f
+    for (k in 2 * steps downTo 0) {
+        val expansion = blur * (k - steps) / steps
+        val covered = spec.color.alpha * gaussianUpperTail(expansion / sigma)
+        val g = 1f - covered
+        val alpha = 1f - g / nextG
+        nextG = g
+        if (alpha <= 0f) continue
+        val layerWidth = size.width + expansion * 2
+        val layerHeight = size.height + expansion * 2
+        if (layerWidth <= 0f || layerHeight <= 0f) continue
+        val corner = (radius + expansion).coerceAtLeast(0f)
+        drawRoundRect(
+            color = spec.color.copy(alpha = alpha),
+            topLeft = Offset(-expansion, offsetY - expansion),
+            size = Size(layerWidth, layerHeight),
+            cornerRadius = CornerRadius(corner, corner),
+        )
+    }
+}
+
+/** Approximates the Gaussian upper tail Q(z), the blurred coverage just outside a shadow edge. */
+private fun gaussianUpperTail(z: Float): Float {
+    val phi = 0.5f * (1f + tanh(0.79788456f * (z + 0.044715f * z * z * z)))
+    return 1f - phi
 }
 
 /**

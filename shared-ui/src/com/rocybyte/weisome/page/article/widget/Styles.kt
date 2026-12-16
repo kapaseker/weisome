@@ -53,6 +53,13 @@ internal data class HeadingSpec(
     val leftBorderBottomPadding: Int? = null,
 )
 
+/** CSS box-shadow geometry shared with the export styles: vertical offset, blur radius, and paint color. */
+internal data class QuoteBoxShadow(
+    val offsetY: Dp,
+    val blurRadius: Dp,
+    val color: Color,
+)
+
 /**
  * Compose preview styles for one Markdown document theme.
  * HYDROGEN mirrors docs/theme/hydrogen/hydrogen.scss (DawnLck/juejin-markdown-theme-hydrogen@b3f86fb),
@@ -149,6 +156,10 @@ internal data class MarkdownPreviewStyles(
     val quoteBorderWidth: Dp = 4.dp,
     val quoteCornerRadius: Dp = 0.dp,
     val quoteShadowElevation: Dp = 0.dp,
+    /** CSS box-shadow drawn instead of [quoteShadowElevation] when set, matching the export value. */
+    val quoteBoxShadow: QuoteBoxShadow? = null,
+    /** Horizontal margin kept free around a top-level quote so its shadow is not clipped. */
+    val quoteHorizontalMargin: Int = 0,
     val quoteMarkColor: Color = Color.Unspecified,
     val quoteMarkFontSize: androidx.compose.ui.unit.TextUnit = 24.sp,
     val quoteHasClosingMark: Boolean = true,
@@ -580,8 +591,9 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     quotePaddingTop = 12,
     quotePaddingBottom = 12,
     quotePaddingFollowsMark = false,
-    quoteVerticalMargin = 27,
+    quoteVerticalMargin = 16,
     quoteNestedVerticalMargin = 16,
+    quoteHorizontalMargin = 8,
     inlineCodeColor = Color(0xFFB43C50),
     inlineCodeBackground = Color(0xFFF5EFE1),
     inlineCodeFontScale = 0.88f,
@@ -634,7 +646,9 @@ internal val TyporaPaperPreviewStyles = MarkdownPreviewStyles(
     h2AccentDots = true,
     quoteBorderWidth = 0.dp,
     quoteCornerRadius = 10.dp,
-    quoteShadowElevation = 10.dp,
+    quoteShadowElevation = 0.dp,
+    // Mirrors the export CSS: box-shadow 0 4px 12px rgba(62, 48, 22, 0.10).
+    quoteBoxShadow = QuoteBoxShadow(4.dp, 12.dp, Color(0x1A3E3016)),
     quoteMarkColor = Color(0xFFF4D758),
     // Upstream uses 4.6rem (73.6px), but the system font draws a taller ink for the mark glyph;
     // both sides use 58 so the preview sp and export px stay 1:1 per the project convention.

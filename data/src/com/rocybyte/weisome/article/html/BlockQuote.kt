@@ -19,5 +19,6 @@ internal fun renderBlockQuote(
     } else {
         inner
     }
-    return "<blockquote style=\"$css\">$marks</blockquote>"
+    val tag = styles.quoteTag
+    return "<$tag style=\"$css\">$marks</$tag>"
 }

@@ -136,6 +136,9 @@ class MarkdownPreviewStylesTest {
         assertEquals(0.dp, styles.quoteNestedShadowElevation)
         assertEquals(0, styles.quoteNestedBottomMargin)
         assertEquals(10.dp, styles.quoteCornerRadius)
+        assertEquals(8, styles.quoteHorizontalMargin)
+        assertEquals(0.dp, styles.quoteShadowElevation)
+        assertEquals(QuoteBoxShadow(4.dp, 12.dp, Color(0x1A3E3016)), styles.quoteBoxShadow)
         assertEquals(null, styles.quoteMarkInkTop)
         kotlin.test.assertNotNull(styles.quoteMarkImage)
         assertEquals(listOf(12, 12, 12, 12), listOf(
