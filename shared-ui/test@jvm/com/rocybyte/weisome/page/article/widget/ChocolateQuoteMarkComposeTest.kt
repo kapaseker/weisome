@@ -42,6 +42,8 @@ class ChocolateQuoteMarkComposeTest {
         try {
             var cardTop = Int.MAX_VALUE
             var cardBottom = Int.MIN_VALUE
+            var cardLeft = Int.MAX_VALUE
+            var cardRight = Int.MIN_VALUE
             val marks = mutableListOf<Pair<Int, Int>>()
             scene.render().use { image ->
                 Bitmap.makeFromImage(image).use { bitmap ->
@@ -53,6 +55,8 @@ class ChocolateQuoteMarkComposeTest {
                         if (r > 180 && g > 140 && b < 170) {
                             cardTop = minOf(cardTop, y)
                             cardBottom = maxOf(cardBottom, y)
+                            cardLeft = minOf(cardLeft, x)
+                            cardRight = maxOf(cardRight, x)
                         }
                         if (r in 180..225 && g in 115..165 && b < 60) {
                             marks += x to y
@@ -60,6 +64,8 @@ class ChocolateQuoteMarkComposeTest {
                     }
                 }
             }
+            assertTrue(cardLeft < 5, "the card should start at the container's left edge, got $cardLeft")
+            assertTrue(cardRight > 234, "the card should span the full width like a CSS block, got $cardRight")
             val middle = (cardTop + cardBottom) / 2
             val topMarks = marks.filter { it.second < middle }
             val bottomMarks = marks.filter { it.second >= middle }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -76,6 +77,9 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
         // IntrinsicSize-based border Box would require.
         Box(
             Modifier
+                // Block-level semantics: the card spans the container width like CSS blockquote,
+                // regardless of how short the quoted text is.
+                .fillMaxWidth()
                 .then(if (styles.quoteHasHover) Modifier.hoverable(interactionSource) else Modifier)
                 .then(
                     if (boxShadow != null) {
