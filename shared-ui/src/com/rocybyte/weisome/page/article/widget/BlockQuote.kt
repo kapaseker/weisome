@@ -48,8 +48,6 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
         animationSpec = tween(durationMillis = 200),
         label = "quoteBorderColor",
     )
-    val verticalMargin = if (nested) styles.quoteNestedVerticalMargin else styles.quoteVerticalMargin
-    val bottomMargin = if (nested) (styles.quoteNestedBottomMargin ?: styles.quoteNestedVerticalMargin) else verticalMargin
     val background = if (nested) (styles.quoteNestedBackground ?: styles.quoteBackground) else styles.quoteBackground
     val shadow = if (nested) (styles.quoteNestedShadowElevation ?: styles.quoteShadowElevation) else styles.quoteShadowElevation
     val boxShadow = if (nested) null else styles.quoteBoxShadow
@@ -65,14 +63,7 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
             with(density) { openingOffsetX + (bbox.right - bbox.left).toDp() + gap }
         }
     } ?: styles.quotePaddingStart.dp
-    Box(
-        Modifier.padding(
-            start = horizontalMargin.dp,
-            end = horizontalMargin.dp,
-            top = verticalMargin.dp,
-            bottom = bottomMargin.dp,
-        ),
-    ) {
+    Box(Modifier.padding(horizontal = horizontalMargin.dp)) {
         // Background and left border are painted with drawBehind because the text inside is
         // a BoxWithConstraints, which does not support the intrinsic measurements that an
         // IntrinsicSize-based border Box would require.
@@ -124,7 +115,12 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
                         )
                     }
                 }
-                RenderBlocks(block.blocks, inQuote = true)
+                RenderBlocks(
+                    blocks = block.blocks,
+                    inQuote = true,
+                    suppressLeadingMargin = quoteTopCollapses(styles),
+                    suppressTrailingMargin = quoteBottomCollapses(styles),
+                )
             }
         }
         if (styles.quoteHasMarks && styles.quoteMarkImage == null) {

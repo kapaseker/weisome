@@ -18,11 +18,7 @@ import com.rocybyte.weisome.widget.WeiSomeText
 internal fun ListBlock(block: MarkdownBlock.ListBlock) {
     val styles = LocalMarkdownPreviewStyles.current
     Column(
-        Modifier.padding(
-            start = styles.listPaddingStart.dp,
-            top = styles.listTopMargin.dp,
-            bottom = styles.listBottomMargin.dp,
-        ),
+        Modifier.padding(start = styles.listPaddingStart.dp),
     ) {
         ListItems(block)
     }

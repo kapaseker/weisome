@@ -44,7 +44,6 @@ internal fun CodeBlock(block: MarkdownBlock.CodeBlock) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = styles.codeBlockTopMargin.dp, bottom = styles.codeBlockBottomMargin.dp)
             .shadow(styles.codeBlockShadowElevation, styles.codeBlockCornerShape)
             .clip(styles.codeBlockCornerShape)
             .background(

@@ -25,9 +25,7 @@ internal fun HorizontalRule() {
     val glyph = styles.ruleCenterGlyph
     if (glyph != null) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = styles.ruleVerticalMargin.dp, bottom = styles.ruleVerticalMargin.dp),
+            modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
             Box(Modifier.fillMaxWidth().height(styles.ruleHeight).background(styles.ruleSolidColor))
@@ -47,9 +45,7 @@ internal fun HorizontalRule() {
     }
     if (styles.ruleHasPaperAccents) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = styles.ruleVerticalMargin.dp, bottom = styles.ruleVerticalMargin.dp),
+            modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -81,16 +77,13 @@ internal fun HorizontalRule() {
         Box(
             modifier = Modifier
                 .fillMaxWidth(styles.ruleWidthFraction)
-                .padding(top = styles.ruleVerticalMargin.dp, bottom = styles.ruleVerticalMargin.dp)
                 .height(styles.ruleHeight)
                 .background(styles.ruleSolidColor),
         )
         return
     }
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = styles.ruleVerticalMargin.dp, bottom = styles.ruleVerticalMargin.dp),
+        modifier = Modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
         Box(

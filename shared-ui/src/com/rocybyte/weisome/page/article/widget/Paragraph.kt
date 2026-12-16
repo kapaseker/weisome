@@ -1,10 +1,7 @@
 package com.rocybyte.weisome.page.article.widget
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.rocybyte.weisome.article.MarkdownBlock
 
 /**
@@ -28,14 +25,11 @@ internal fun Paragraph(block: MarkdownBlock.Paragraph, inQuote: Boolean = false,
         inQuote -> styles.quoteColor
         else -> styles.bodyColor
     }
-    val topMargin = if (inQuote) styles.quoteParagraphTopMargin else styles.paragraphTopMargin
-    val bottomMargin = if (inQuote) styles.quoteParagraphBottomMargin else styles.paragraphBottomMargin
     InlineMarkdownText(
         lines = lines,
         fontSize = if (lead) styles.leadFontSize else styles.bodyFontSize,
         lineHeight = if (lead) styles.leadLineHeight ?: styles.bodyLineHeight else styles.bodyLineHeight,
         color = color,
         fontFamily = if (inQuote && styles.quoteFontSerif) FontFamily.Serif else null,
-        modifier = Modifier.padding(top = topMargin.dp, bottom = bottomMargin.dp),
     )
 }

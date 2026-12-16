@@ -104,7 +104,7 @@ internal fun AutoSizedTable(block: MarkdownBlock.Table, styles: MarkdownPreviewS
     }
 
     val widthModifier = if (styles.tableCentered || styles.tableFillWidth) Modifier.fillMaxWidth() else Modifier
-    BoxWithConstraints(widthModifier.padding(top = styles.tableTopMargin, bottom = styles.tableBottomMargin)) {
+    BoxWithConstraints(widthModifier) {
         val columnWidths = if (styles.tableFillWidth) {
             fillTableColumns(widthRanges, constraints.maxWidth)
         } else {

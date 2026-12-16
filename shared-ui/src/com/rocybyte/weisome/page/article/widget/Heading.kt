@@ -36,20 +36,19 @@ import com.rocybyte.weisome.widget.WeiSomeText
 
 /**
  * Renders a heading block with the active theme's typography, prefix, and borders.
- *
- * @param atDocumentStart true when this heading opens the document, which drops its top margin.
+ * Vertical margins are distributed by [RenderBlocks].
  */
 @Composable
-internal fun Heading(block: MarkdownBlock.Heading, atDocumentStart: Boolean = false) {
+internal fun Heading(block: MarkdownBlock.Heading) {
     val styles = LocalMarkdownPreviewStyles.current
     val spec = styles.headingSpec(block.level)
     var content =
         if (styles.firstLetterCapitalized && block.level in 2..3) capitalizeFirstLetter(block.content) else block.content
     if (spec.uppercase) content = uppercaseInlines(content)
     if (spec.borderLeft) {
-        BorderedHeading(block.level, content, styles, atDocumentStart)
+        BorderedHeading(block.level, content, styles)
     } else {
-        PlainHeading(block.level, content, styles, atDocumentStart)
+        PlainHeading(block.level, content, styles)
     }
 }
 
@@ -59,12 +58,9 @@ private fun PlainHeading(
     level: Int,
     content: List<MarkdownInline>,
     styles: MarkdownPreviewStyles,
-    atDocumentStart: Boolean = false,
 ) {
     val spec = styles.headingSpec(level)
-    Column(
-        Modifier.padding(top = if (atDocumentStart) 0.dp else spec.top.dp, bottom = spec.bottom.dp),
-    ) {
+    Column {
         if (level == 1) {
             styles.h1Watermark?.value?.let { watermark ->
                 Image(
@@ -214,12 +210,9 @@ private fun BorderedHeading(
     level: Int,
     content: List<MarkdownInline>,
     styles: MarkdownPreviewStyles,
-    atDocumentStart: Boolean = false,
 ) {
     val spec = styles.headingSpec(level)
-    val topSpacing = if (atDocumentStart) 0 else spec.top
-    val bottomPadding = spec.leftBorderBottomPadding ?: spec.bottom
-    val topMargin = if (spec.leftBorderBottomPadding != null) topSpacing else 0
+    val innerBottomPadding = (spec.leftBorderBottomPadding ?: 0).dp
     val interactionSource = remember { MutableInteractionSource() }
     val hovered by interactionSource.collectIsHoveredAsState()
     val borderColor by animateColorAsState(
@@ -237,7 +230,6 @@ private fun BorderedHeading(
         color = if (spec.muted) styles.mutedColor else styles.headingColor,
         fontFamily = if (styles.headingFontSerif && level <= 4) FontFamily.Serif else null,
         modifier = Modifier
-            .padding(top = topMargin.dp, bottom = (spec.bottom - bottomPadding).dp)
             .hoverable(interactionSource)
             .drawBehind {
                 drawRect(borderColor, size = Size(spec.borderWidth.toPx(), size.height))
@@ -245,9 +237,6 @@ private fun BorderedHeading(
             // Every bordered theme pads its text off the painted border; claudette's 6dp gap
             // puts its 2px-bar-to-text distance at the export's 8px, others keep 10dp.
             .padding(start = spec.borderWidth + spec.borderLeftTextGap)
-            .padding(
-                top = (topSpacing - topMargin).dp,
-                bottom = bottomPadding.dp,
-            ),
+            .padding(bottom = innerBottomPadding),
     )
 }

@@ -2,6 +2,8 @@ package com.rocybyte.weisome.page.article.widget
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -9,7 +11,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.rocybyte.weisome.article.CodeThemeId
 import com.rocybyte.weisome.article.CodeThemes
@@ -70,30 +74,63 @@ private fun Modifier.articleGrid(color: Color, lineFraction: Float): Modifier = 
 }
 
 /**
- * Dispatches each block type to its theme-styled preview widget.
+ * Dispatches each block type to its theme-styled preview widget and distributes collapsed
+ * vertical margins between them.
  *
- * @param onBlockPositioned when non-null, each top-level block is wrapped in a layout-neutral
- * Box that reports its top offset; nested invocations never pass it, so only top-level
- * blocks are measured.
+ * @param inQuote true when rendering inside a blockquote, selecting quote paragraph and nested
+ * quote margins.
+ * @param suppressLeadingMargin true when the parent blockquote has a collapsible top edge so the
+ * first child's leading margin is already folded into the quote's outer margin.
+ * @param suppressTrailingMargin true when the parent blockquote has a collapsible bottom edge so
+ * the last child's trailing margin is already folded into the quote's outer margin.
+ * @param onBlockPositioned when non-null, invoked for every top-level block with its top offset
+ * in the scroll content; nested invocations never pass it, so only top-level blocks are measured.
  */
 @Composable
 internal fun RenderBlocks(
     blocks: List<MarkdownBlock>,
     inQuote: Boolean = false,
+    suppressLeadingMargin: Boolean = false,
+    suppressTrailingMargin: Boolean = false,
     onBlockPositioned: ((blockIndex: Int, topPx: Float) -> Unit)? = null,
 ) {
+    val styles = LocalMarkdownPreviewStyles.current
+    val density = LocalDensity.current
+    val margins = blocks.mapIndexed { index, block ->
+        verticalMarginsFor(block, styles, inQuote, atDocumentStart = index == 0 && !inQuote)
+    }
+    val flow = collapseBlockMargins(margins)
+    val lastVisibleIndex = flow.items.indexOfLast { !it.collapsesThrough }
+    var seenVisible = false
+
     blocks.forEachIndexed { index, block ->
+        val item = flow.items[index]
+        if (item.collapsesThrough) {
+            if (onBlockPositioned != null) {
+                Box(
+                    Modifier.onGloballyPositioned { coordinates ->
+                        reportBlockTop(coordinates, index, 0f, onBlockPositioned)
+                    },
+                )
+            }
+            return@forEachIndexed
+        }
         // Claudette's prose-lead: the paragraph directly after a top-level h1 renders larger.
         val prev = blocks.getOrNull(index - 1)
         val isLead = !inQuote &&
             block is MarkdownBlock.Paragraph &&
             prev is MarkdownBlock.Heading &&
             prev.level == 1
-        // Only the document's first top-level block loses its top margin (claudette's `:first-child` rule).
-        val atDocumentStart = index == 0 && !inQuote
+        val topGap = if (!seenVisible) {
+            if (suppressLeadingMargin) 0f else flow.leadingMargin
+        } else {
+            item.gapBefore
+        }
+        seenVisible = true
+        val bottomGap = if (index == lastVisibleIndex && !suppressTrailingMargin) flow.trailingMargin else 0f
         val content: @Composable () -> Unit = {
             when (block) {
-                is MarkdownBlock.Heading -> Heading(block, atDocumentStart)
+                is MarkdownBlock.Heading -> Heading(block)
                 is MarkdownBlock.Paragraph -> Paragraph(block, inQuote, isLead)
                 is MarkdownBlock.ListBlock -> ListBlock(block)
                 is MarkdownBlock.CodeBlock -> CodeBlock(block)
@@ -102,21 +139,58 @@ internal fun RenderBlocks(
                 is MarkdownBlock.Table -> Table(block)
             }
         }
-        if (onBlockPositioned != null) {
-            Box(
-                Modifier.onGloballyPositioned { coordinates ->
-                    // Block top relative to the wrapping Column (the scroll content root):
-                    // the difference of the block and parent origins in window coordinates,
-                    // taken within the same layout pass, is invariant under scrolling.
-                    val originY = coordinates.localToWindow(Offset.Zero).y
-                    val parentOriginY = coordinates.parentLayoutCoordinates?.localToWindow(Offset.Zero)?.y
-                    onBlockPositioned(index, originY - (parentOriginY ?: 0f))
-                },
-            ) {
-                content()
-            }
+        val spacing = Modifier.verticalBlockSpacing(topGap, bottomGap)
+        val blockModifier = if (onBlockPositioned != null) {
+            val topGapPx = with(density) { topGap.dp.roundToPx().toFloat() }
+            Modifier.onGloballyPositioned { coordinates ->
+                // Report the block content top: the outer box reports the collapsed gap's start,
+                // so add the leading gap offset while keeping the parent-relative difference
+                // invariant under scrolling.
+                reportBlockTop(coordinates, index, topGapPx, onBlockPositioned)
+            }.then(spacing)
         } else {
+            spacing
+        }
+        Box(blockModifier) {
             content()
         }
     }
+
+    if (!flow.hasVisibleContent && !suppressLeadingMargin && !suppressTrailingMargin) {
+        val gap = flow.leadingMargin
+        if (gap > 0f) Spacer(Modifier.height(gap.dp))
+    }
 }
+
+/** Reports a block's top offset relative to its wrapping scroll Column. */
+private fun reportBlockTop(
+    coordinates: androidx.compose.ui.layout.LayoutCoordinates,
+    index: Int,
+    offsetPx: Float,
+    onBlockPositioned: (Int, Float) -> Unit,
+) {
+    val originY = coordinates.localToWindow(Offset.Zero).y
+    val parentOriginY = coordinates.parentLayoutCoordinates?.localToWindow(Offset.Zero)?.y
+    onBlockPositioned(index, originY - (parentOriginY ?: 0f) + offsetPx)
+}
+
+/**
+ * Inserts signed vertical spacing before and after a block. Positive gaps separate siblings while
+ * negative gaps place the block over the preceding content, mirroring CSS negative margins.
+ */
+private fun Modifier.verticalBlockSpacing(topGap: Float, bottomGap: Float): Modifier =
+    if (topGap == 0f && bottomGap == 0f) {
+        this
+    } else {
+        layout { measurable, constraints ->
+            val top = topGap.dp.roundToPx()
+            val bottom = bottomGap.dp.roundToPx()
+            val placeable = measurable.measure(constraints)
+            // ponytail: a negative margin larger than the block clamps the reported height at
+            // zero; CSS lets that overflow paint outside normal flow.
+            val height = (placeable.height + top + bottom).coerceAtLeast(0)
+            layout(placeable.width, height) {
+                placeable.place(0, top)
+            }
+        }
+    }
