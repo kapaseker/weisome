@@ -13,6 +13,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.rocybyte.weisome.article.ChocolateQuoteCloseMarkPngBase64
+import com.rocybyte.weisome.article.ChocolateQuoteOpenMarkPngBase64
 import com.rocybyte.weisome.article.ChocolateThemeIconPngBase64
 import com.rocybyte.weisome.article.CodeTheme
 import com.rocybyte.weisome.article.MarkdownThemeId
@@ -58,6 +60,17 @@ internal data class QuoteBoxShadow(
     val offsetY: Dp,
     val blurRadius: Dp,
     val color: Color,
+)
+
+/** Bitmap quote-mark decoration anchored inside a quote card corner. */
+internal data class QuoteMarkArt(
+    val image: Lazy<ImageBitmap>,
+    val width: Dp,
+    val height: Dp,
+    /** Inset from the anchored horizontal side (start for opening, end for closing). */
+    val insetX: Dp,
+    /** Inset from the anchored vertical side (top for opening, bottom for closing). */
+    val insetY: Dp,
 )
 
 /**
@@ -176,6 +189,10 @@ internal data class MarkdownPreviewStyles(
     val quotePaddingFollowsMark: Boolean = true,
     /** Optional image decoration placed above the quote content without a font line box. */
     val quoteMarkImage: Lazy<ImageBitmap>? = null,
+    /** Bitmap opening mark anchored at the quote card's top-start; overrides the glyph opening mark. */
+    val quoteOpenMarkArt: QuoteMarkArt? = null,
+    /** Bitmap closing mark anchored at the quote card's bottom-end; overrides the glyph closing mark. */
+    val quoteCloseMarkArt: QuoteMarkArt? = null,
     val quoteMarkWeight: FontWeight = FontWeight.ExtraBold,
     /** Glyphs of the decorative opening/closing quote marks (quoteHasMarks only). */
     val quoteOpenMark: String = "\u201C",
@@ -770,6 +787,16 @@ private val chocolateIcon = lazy {
     }.getOrNull()
 }
 
+/** Chocolate's opening quote mark decoded once for the quote card's top-start corner. */
+private val chocolateQuoteOpenMark = lazy {
+    Base64.decode(ChocolateQuoteOpenMarkPngBase64).decodeToImageBitmap()
+}
+
+/** Chocolate's closing quote mark decoded once for the quote card's bottom-end corner. */
+private val chocolateQuoteCloseMark = lazy {
+    Base64.decode(ChocolateQuoteCloseMarkPngBase64).decodeToImageBitmap()
+}
+
 /** Chocolate preview styles adapted from juejin-markdown-theme-qklhk at commit 4f2a290.
  * The `.markdown-body` grid background is painted by WechatArticlePreview behind the blocks.
  * The h5/h6 trailing numbered circles, the strong 「」 brackets, and the em-strong
@@ -877,14 +904,11 @@ internal val ChocolatePreviewStyles = MarkdownPreviewStyles(
     quoteBorderWidth = 1.dp,
     quoteCornerRadius = 10.dp,
     quoteHasBoxBorder = true,
-    quoteMarkColor = Color(0xFFCC9100),
-    quoteMarkFontSize = 34.sp,
-    quoteMarkWeight = FontWeight.Bold,
-    // Anchors the 34sp mark's ink at the stylesheet's left: 5px; text start spacing is then
-    // derived from the measured glyph width, keeping the wide ❝ clear of the first characters.
+    // Bitmap marks mirror the export's base64 images; text start spacing keeps the same 5dp gap
+    // after the opening mark that the previous glyph-based layout used.
     quoteMarkInkTop = 5.dp,
-    quoteOpenMark = "\u275D",
-    quoteCloseMark = "\u275E",
+    quoteOpenMarkArt = QuoteMarkArt(chocolateQuoteOpenMark, 14.dp, 12.dp, insetX = 5.dp, insetY = 8.dp),
+    quoteCloseMarkArt = QuoteMarkArt(chocolateQuoteCloseMark, 14.dp, 12.dp, insetX = 10.dp, insetY = 9.dp),
 )
 
 /** Yu preview styles adapted from juejin-markdown-theme-yu at commit 1e3096f.

@@ -1,6 +1,8 @@
 package com.rocybyte.weisome.article.html
 
 import com.rocybyte.weisome.article.ChocolateExportStyles
+import com.rocybyte.weisome.article.ChocolateQuoteCloseMarkPngBase64
+import com.rocybyte.weisome.article.ChocolateQuoteOpenMarkPngBase64
 import com.rocybyte.weisome.article.CodeThemeId
 import com.rocybyte.weisome.article.CodeThemes
 import com.rocybyte.weisome.article.GitHubExportStyles
@@ -138,6 +140,23 @@ class BlockQuoteTest {
         assertTrue(html.contains("border-radius: 10px;"))
         assertTrue(html.contains("border: 1px solid #ffd87a;"))
         assertTrue(html.contains("background-color: rgba(189, 134, 0, 0.5);"))
+        assertTrue(
+            html.contains(
+                "<img src=\"data:image/png;base64,$ChocolateQuoteOpenMarkPngBase64\" alt=\"\" " +
+                    "width=\"14\" height=\"12\" style=\"display: block; width: 14px; height: 12px; " +
+                    "margin: -12px 0 -12px -15px;\"/>",
+            ),
+        )
+        assertTrue(
+            html.contains(
+                "<img src=\"data:image/png;base64,$ChocolateQuoteCloseMarkPngBase64\" alt=\"\" " +
+                    "width=\"14\" height=\"12\" style=\"display: block; width: 14px; height: 12px; " +
+                    "margin: -1px -10px -12px auto;\"/>",
+            ),
+        )
+        assertTrue(!html.contains("position: absolute"))
+        assertEquals(0, html.count { it == '\u275d' })
+        assertEquals(0, html.count { it == '\u275e' })
     }
 
     @Test

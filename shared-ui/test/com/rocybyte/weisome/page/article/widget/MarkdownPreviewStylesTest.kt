@@ -85,6 +85,26 @@ class MarkdownPreviewStylesTest {
     }
 
     @Test
+    /** Verifies Chocolate anchors its base64 quote-mark art at the card corners with matching indent. */
+    fun `maps chocolate quote mark art`() {
+        val styles = previewStylesFor(MarkdownThemeId.CHOCOLATE)
+        val open = assertNotNull(styles.quoteOpenMarkArt)
+        val close = assertNotNull(styles.quoteCloseMarkArt)
+
+        assertEquals(14.dp, open.width)
+        assertEquals(12.dp, open.height)
+        assertEquals(5.dp, open.insetX)
+        assertEquals(8.dp, open.insetY)
+        assertEquals(14.dp, close.width)
+        assertEquals(12.dp, close.height)
+        assertEquals(10.dp, close.insetX)
+        assertEquals(9.dp, close.insetY)
+        assertEquals(true, styles.quotePaddingFollowsMark)
+        assertEquals(5.dp, styles.quoteMarkInkTop)
+        assertEquals(null, styles.quoteMarkImage)
+    }
+
+    @Test
     /** Verifies unmarked table headers follow their theme's HTML alignment defaults. */
     fun `uses theme defaults for unmarked table headers`() {
         assertEquals(TextAlign.Center, previewStylesFor(MarkdownThemeId.CHOCOLATE).tableHeaderTextAlign)

@@ -28,6 +28,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.tanh
 import androidx.compose.ui.text.TextLayoutResult
@@ -56,13 +57,19 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
     var openingLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     // Left margin mirrors the ink-top margin so the mark sits evenly inside the card corner.
     val openingOffsetX = if (styles.quoteHasClosingMark) 6.dp else (styles.quoteMarkInkTop ?: 21.dp)
+    val openMarkArt = styles.quoteOpenMarkArt
+    val closeMarkArt = styles.quoteCloseMarkArt
     // When the mark is ink-anchored, text starts a gap equal to the mark's ink-top margin right
-    // of the measured mark ink, keeping the mark-to-text spacing consistent across fonts.
-    val startPadding = styles.quoteMarkInkTop?.takeIf { styles.quotePaddingFollowsMark }?.let { gap ->
-        openingLayout?.getBoundingBox(0)?.let { bbox ->
-            with(density) { openingOffsetX + (bbox.right - bbox.left).toDp() + gap }
-        }
-    } ?: styles.quotePaddingStart.dp
+    // of the measured mark ink (or the bitmap's width), keeping spacing consistent across fonts.
+    val startPadding = when {
+        openMarkArt != null && styles.quotePaddingFollowsMark ->
+            openMarkArt.insetX + openMarkArt.width + (styles.quoteMarkInkTop ?: 0.dp)
+        else -> styles.quoteMarkInkTop?.takeIf { styles.quotePaddingFollowsMark }?.let { gap ->
+            openingLayout?.getBoundingBox(0)?.let { bbox ->
+                with(density) { openingOffsetX + (bbox.right - bbox.left).toDp() + gap }
+            }
+        } ?: styles.quotePaddingStart.dp
+    }
     Box(Modifier.padding(horizontal = horizontalMargin.dp)) {
         // Background and left border are painted with drawBehind because the text inside is
         // a BoxWithConstraints, which does not support the intrinsic measurements that an
@@ -124,21 +131,43 @@ internal fun BlockQuote(block: MarkdownBlock.BlockQuote, nested: Boolean = false
             }
         }
         if (styles.quoteHasMarks && styles.quoteMarkImage == null) {
-            // Ink-anchored marks position themselves from the measured glyph bounds inside QuoteMark.
-            val openingModifier = if (styles.quoteMarkInkTop != null) {
-                Modifier
+            if (openMarkArt != null) {
+                Image(
+                    bitmap = openMarkArt.image.value,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .offset(x = openMarkArt.insetX, y = openMarkArt.insetY)
+                        .size(width = openMarkArt.width, height = openMarkArt.height),
+                )
             } else {
-                val openingOffsetY = if (styles.quoteHasClosingMark) 4.dp else 2.dp
-                Modifier.offset(x = openingOffsetX, y = openingOffsetY)
+                // Ink-anchored marks position themselves from the measured glyph bounds inside QuoteMark.
+                val openingModifier = if (styles.quoteMarkInkTop != null) {
+                    Modifier
+                } else {
+                    val openingOffsetY = if (styles.quoteHasClosingMark) 4.dp else 2.dp
+                    Modifier.offset(x = openingOffsetX, y = openingOffsetY)
+                }
+                QuoteMark(
+                    styles.quoteOpenMark,
+                    Modifier.align(Alignment.TopStart).then(openingModifier),
+                    styles,
+                    styles.quoteMarkInkTop,
+                    openingLayout,
+                ) { result -> openingLayout = result }
             }
-            QuoteMark(
-                styles.quoteOpenMark,
-                Modifier.align(Alignment.TopStart).then(openingModifier),
-                styles,
-                styles.quoteMarkInkTop,
-                openingLayout,
-            ) { result -> openingLayout = result }
-            if (styles.quoteHasClosingMark) {
+            if (closeMarkArt != null) {
+                Image(
+                    bitmap = closeMarkArt.image.value,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = -closeMarkArt.insetX, y = -closeMarkArt.insetY)
+                        .size(width = closeMarkArt.width, height = closeMarkArt.height),
+                )
+            } else if (styles.quoteHasClosingMark) {
                 QuoteMark(styles.quoteCloseMark, Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = 8.dp), styles)
             }
         }

@@ -110,6 +110,9 @@ internal abstract class MarkdownExportStyles {
     /** Opening decoration markup, allowing image assets without font line-box spacing. */
     open val quoteOpeningHtml: String get() = "<span style=\"$quoteOpenCss\">$quoteOpenMark</span>"
 
+    /** Closing decoration markup, paired with [quoteOpeningHtml]. */
+    open val quoteClosingHtml: String get() = "<span style=\"$quoteCloseCss\">$quoteCloseMark</span>"
+
     /** Whether a decorative closing quote is rendered alongside the opening quote. */
     open val quoteHasClosingMark: Boolean get() = true
 
@@ -849,12 +852,22 @@ internal object ChocolateExportStyles : MarkdownExportStyles() {
         "position: relative; line-height: 25px; border-radius: 10px; border: 1px solid #ffd87a; " +
             "background-color: rgba(189, 134, 0, 0.5); margin: 20px 0; padding: 20px;"
 
-    override val quoteOpenCss =
-        "position: absolute; top: 8px; left: 5px; font-size: 34px; font-weight: 700; line-height: 1; color: #cc9100;"
-    override val quoteCloseCss =
-        "position: absolute; right: 5px; bottom: -5px; font-size: 34px; font-weight: 700; line-height: 1; color: #cc9100;"
-    override val quoteOpenMark = "\u275D"
-    override val quoteCloseMark = "\u275E"
+    /**
+     * Renders the opening quote as an in-flow base64 image pulled into the card's top-left corner
+     * with negative margins. The paste target fails to import images inside positioned wrappers
+     * (see headingPrefixHtml), so the img must flow like the Typora mark; the 20px card padding is
+     * cancelled so the corner insets match the stylesheet's left: 5px / top: 8px.
+     */
+    override val quoteOpeningHtml =
+        "<img src=\"data:image/png;base64,$ChocolateQuoteOpenMarkPngBase64\" alt=\"\" " +
+            "width=\"14\" height=\"12\" style=\"display: block; width: 14px; height: 12px; " +
+            "margin: -12px 0 -12px -15px;\"/>"
+
+    /** Closing quote image flowing after the content, pulled into the card's bottom-right corner. */
+    override val quoteClosingHtml =
+        "<img src=\"data:image/png;base64,$ChocolateQuoteCloseMarkPngBase64\" alt=\"\" " +
+            "width=\"14\" height=\"12\" style=\"display: block; width: 14px; height: 12px; " +
+            "margin: -1px -10px -12px auto;\"/>"
 
     // The stylesheet overrides its own first hr rule with border-top: 1px solid #805b00.
     override val hrCss =

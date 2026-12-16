@@ -14,7 +14,7 @@ internal fun renderBlockQuote(
     val css = if (inQuote) styles.nestedBlockquoteCss else styles.blockquoteCss
     val inner = block.blocks.joinToString("\n") { renderBlock(it, inQuote = true, styles, codeTheme) }
     val marks = if (styles.quoteHasMarks) {
-        val closeMark = if (styles.quoteHasClosingMark) "<span style=\"${styles.quoteCloseCss}\">${styles.quoteCloseMark}</span>" else ""
+        val closeMark = if (styles.quoteHasClosingMark) styles.quoteClosingHtml else ""
         "${styles.quoteOpeningHtml}$inner$closeMark"
     } else {
         inner
