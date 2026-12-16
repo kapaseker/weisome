@@ -1,5 +1,6 @@
 package com.rocybyte.weisome.article.html
 
+import com.rocybyte.weisome.article.ChocolateExportStyles
 import com.rocybyte.weisome.article.CodeThemeId
 import com.rocybyte.weisome.article.CodeThemes
 import com.rocybyte.weisome.article.GitHubExportStyles
@@ -117,6 +118,26 @@ class BlockQuoteTest {
         assertTrue(html.contains("box-shadow: 0 4px 12px rgba(62, 48, 22, 0.10)"))
         assertEquals(0, html.count { it == '\u201c' })
         assertEquals(0, html.count { it == '\u201d' })
+    }
+
+    @Test
+    /** Verifies Chocolate quotes use section tags so the paste target does not add its blockquote line. */
+    fun `renders chocolate quote as section card`() {
+        val html = renderBlockQuote(
+            MarkdownBlock.BlockQuote(
+                listOf(MarkdownBlock.Paragraph(listOf(listOf(MarkdownInline.Text("Quoted"))))),
+            ),
+            inQuote = false,
+            styles = ChocolateExportStyles,
+            codeTheme = githubLightCode,
+        )
+
+        assertTrue(html.startsWith("<section style=\""))
+        assertTrue(html.endsWith("</section>"))
+        assertTrue(!html.contains("<blockquote"))
+        assertTrue(html.contains("border-radius: 10px;"))
+        assertTrue(html.contains("border: 1px solid #ffd87a;"))
+        assertTrue(html.contains("background-color: rgba(189, 134, 0, 0.5);"))
     }
 
     @Test

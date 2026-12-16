@@ -842,6 +842,9 @@ internal object ChocolateExportStyles : MarkdownExportStyles() {
 
     override val imgCss = "display: block; margin: 0 auto; max-width: 100%;"
 
+    /** Uses section so the WeChat editor does not add its built-in blockquote left border to the card. */
+    override val quoteTag = "section"
+
     override val blockquoteCss =
         "position: relative; line-height: 25px; border-radius: 10px; border: 1px solid #ffd87a; " +
             "background-color: rgba(189, 134, 0, 0.5); margin: 20px 0; padding: 20px;"
