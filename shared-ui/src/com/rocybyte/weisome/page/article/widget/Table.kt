@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -25,7 +26,7 @@ import com.rocybyte.weisome.article.TableColumnAlignment
 @Composable
 internal fun Table(block: MarkdownBlock.Table) {
     val styles = LocalMarkdownPreviewStyles.current
-    if (styles.tableAutoSize && block.header.isNotEmpty()) {
+    if ((styles.tableAutoSize || styles.tableFillWidth) && block.header.isNotEmpty()) {
         AutoSizedTable(block, styles)
     } else {
         TableGrid(block, styles)
@@ -43,6 +44,7 @@ internal fun TableGrid(
     val rows = block.rows
     val columns = header.size
     val columnTextAlignments = block.columnAlignments.map { it?.toTextAlign() }
+    val rowVerticalAlignment = if (styles.tableCellsVerticallyCentered) Alignment.CenterVertically else Alignment.Top
     Column(
         modifier = Modifier
             .shadow(styles.tableShadowElevation, RoundedCornerShape(styles.tableCornerRadius))
@@ -55,6 +57,7 @@ internal fun TableGrid(
             ),
     ) {
         Row(
+            verticalAlignment = rowVerticalAlignment,
             modifier = Modifier
                 .background(styles.tableHeaderBackground)
                 .tableRowDividers(styles, columns, columnWidths, drawBottom = true),
@@ -75,7 +78,11 @@ internal fun TableGrid(
                         lineHeight = styles.tableLineHeight,
                         fontWeight = styles.tableHeaderFontWeight,
                         color = styles.tableHeaderColor,
-                        textAlign = columnTextAlignments.getOrNull(column) ?: styles.tableHeaderTextAlign,
+                        textAlign = if (styles.tableHeaderFollowsColumnAlignment) {
+                            columnTextAlignments.getOrNull(column) ?: styles.tableHeaderTextAlign
+                        } else {
+                            styles.tableHeaderTextAlign
+                        },
                     )
                 }
             }
@@ -83,6 +90,7 @@ internal fun TableGrid(
         rows.forEachIndexed { index, row ->
             val rowBackground = if (index % 2 == 1) styles.tableStripeBackground else null
             Row(
+                verticalAlignment = rowVerticalAlignment,
                 modifier = Modifier.then(
                     if (rowBackground != null) Modifier.background(rowBackground) else Modifier,
                 ).tableRowDividers(styles, columns, columnWidths, drawBottom = index < rows.lastIndex),

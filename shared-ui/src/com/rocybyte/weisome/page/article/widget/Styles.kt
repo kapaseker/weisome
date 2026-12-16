@@ -203,6 +203,12 @@ internal data class MarkdownPreviewStyles(
     val tableBottomMargin: Dp = 0.dp,
     /** Sizes columns to content and makes horizontal overflow scrollable. */
     val tableAutoSize: Boolean = false,
+    /** Stretches a measured table to the full available width, sharing extra space by content. */
+    val tableFillWidth: Boolean = false,
+    /** Centers cell content vertically within each row instead of aligning it to the top. */
+    val tableCellsVerticallyCentered: Boolean = false,
+    /** Whether explicit Markdown column alignment overrides the theme's header alignment. */
+    val tableHeaderFollowsColumnAlignment: Boolean = true,
     /** Centers a content-sized table when it fits the preview. */
     val tableCentered: Boolean = false,
     /** Minimum width of a body cell's content, before horizontal padding. */
@@ -833,6 +839,13 @@ internal val ChocolatePreviewStyles = MarkdownPreviewStyles(
     // WeiSome floor: 14sp instead of the upstream 12px.
     tableFontSize = 14.sp,
     tableLineHeight = 24.sp,
+    // The stylesheet borders every cell; dividers complete the grid inside the outer border.
+    tableCellDividerWidth = 1.dp,
+    // The stylesheet's width: 100% stretches the browser's content-proportional auto layout.
+    tableFillWidth = true,
+    tableCellsVerticallyCentered = true,
+    // The stylesheet's thead tr th rule keeps headers centered regardless of column markers.
+    tableHeaderFollowsColumnAlignment = false,
     ruleIsGradient = false,
     ruleGradient = emptyList(),
     ruleSolidColor = Color(0xFF805B00),

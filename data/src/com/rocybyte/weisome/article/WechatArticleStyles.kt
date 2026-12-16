@@ -119,6 +119,8 @@ internal abstract class MarkdownExportStyles {
     open val hrInnerHtml: String get() = ""
 
     abstract val tableCss: String
+    /** Whether explicit Markdown column alignment overrides the theme's header alignment. */
+    open val tableHeaderFollowsColumnAlignment: Boolean get() = true
     /** Inline styles for a table's horizontal overflow container, when the theme uses one. */
     open val tableContainerCss: String? get() = null
     abstract val thCss: String
@@ -860,12 +862,16 @@ internal object ChocolateExportStyles : MarkdownExportStyles() {
     override val tableCss =
         "margin: 0; font-size: 14px; width: 100%; max-width: 100%; overflow: auto; border-collapse: collapse; border-spacing: 0;"
 
+    // The stylesheet's thead tr th rule keeps headers centered regardless of column markers.
+    override val tableHeaderFollowsColumnAlignment = false
+
     override val thCss =
         "background: #f6f6f6; color: #000000; text-align: center; padding: 12px 7px; line-height: 24px; " +
-            "font-size: 14px; border: 1px solid rgba(72, 42, 10, 0.1);"
+            "font-size: 14px; font-weight: bold; box-sizing: border-box; border: 1px solid rgba(72, 42, 10, 0.1);"
 
     override val tdCss =
-        "padding: 12px 7px; line-height: 24px; font-size: 14px; color: $fontColor; border: 1px solid rgba(72, 42, 10, 0.1);"
+        "padding: 12px 7px; line-height: 24px; font-size: 14px; color: $fontColor; box-sizing: border-box; " +
+            "border: 1px solid rgba(72, 42, 10, 0.1);"
 
     override val stripedTdCss = tdCss
 

@@ -9,8 +9,12 @@ private val textAlignDeclaration = Regex("""(?i)(^|(?<=;))\s*text-align\s*:[^;]*
 /** Renders a GFM table; even body rows carry the striped background inline CSS cannot express. */
 internal fun renderTable(block: MarkdownBlock.Table, styles: MarkdownExportStyles): String {
     val header = block.header.mapIndexed { column, cell ->
-        val css = styles.thCss
-            .withColumnAlignment(block.columnAlignments.getOrNull(column))
+        val baseCss = if (styles.tableHeaderFollowsColumnAlignment) {
+            styles.thCss.withColumnAlignment(block.columnAlignments.getOrNull(column))
+        } else {
+            styles.thCss
+        }
+        val css = baseCss
             .withCellDividers(styles.tableCellDividerCss, right = column < block.header.lastIndex, bottom = true)
         "<th style=\"$css\">${renderInline(cell, styles, imageShadow = false)}</th>"
     }.joinToString("")

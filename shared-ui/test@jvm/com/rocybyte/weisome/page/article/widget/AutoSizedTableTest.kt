@@ -122,4 +122,12 @@ class AutoSizedTableTest {
     fun `keeps minimum widths when the table overflows`() {
         assertEquals(listOf(40, 60), fitTableColumns(listOf(40..50, 60..130), available = 75))
     }
+
+    @Test
+    /** Verifies fill-width columns spread extra space by content preferred width and reuse wrapping fit. */
+    fun `fills available width proportionally to preferred widths`() {
+        assertEquals(listOf(69, 181), fillTableColumns(listOf(40..50, 60..130), available = 250))
+        assertEquals(listOf(42, 78), fillTableColumns(listOf(40..50, 60..130), available = 120))
+        assertEquals(listOf(40, 60), fillTableColumns(listOf(40..50, 60..130), available = 75))
+    }
 }

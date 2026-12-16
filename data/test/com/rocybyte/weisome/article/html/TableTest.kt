@@ -1,5 +1,6 @@
 package com.rocybyte.weisome.article.html
 
+import com.rocybyte.weisome.article.ChocolateExportStyles
 import com.rocybyte.weisome.article.CodeThemeId
 import com.rocybyte.weisome.article.HydrogenExportStyles
 import com.rocybyte.weisome.article.MarkdownBlock
@@ -74,8 +75,14 @@ class TableTest {
             assertEquals(3, rows.size, "$theme row count")
             for ((rowIndex, row) in rows.withIndex()) {
                 assertEquals(4, row.size, "$theme column count")
+                // Chocolate's thead tr th rule forces centered headers over explicit column markers.
+                val expected = if (theme == MarkdownThemeId.CHOCOLATE && rowIndex == 0) {
+                    List(3) { listOf("center") }
+                } else {
+                    listOf(listOf("left"), listOf("center"), listOf("right"))
+                }
                 assertEquals(
-                    listOf(listOf("left"), listOf("center"), listOf("right")),
+                    expected,
                     row.take(3).map { css -> alignment.findAll(css).map { it.groupValues[1] }.toList() },
                     "$theme alignment declarations in row $rowIndex",
                 )
@@ -95,6 +102,15 @@ class TableTest {
         assertEquals(listOf(true, false, true, false, true, false), cellStyles.map { right in it })
         assertEquals(listOf(true, true, true, true, false, false), cellStyles.map { bottom in it })
         assertTrue("border: 1px solid #e8e0cf;" in html.substringBefore("<thead>"))
+    }
+
+    @Test
+    /** Verifies Chocolate cells use border-box sizing and bold headers while keeping the 14px floor. */
+    fun `renders chocolate table with border-box cells and bold headers`() {
+        val html = renderTable(table("a", "b", "1", "2"), ChocolateExportStyles)
+
+        assertTrue(html.contains("font-size: 14px; font-weight: bold; box-sizing: border-box;"))
+        assertTrue(html.contains("font-size: 14px; color: #412c0c; box-sizing: border-box;"))
     }
 
     @Test

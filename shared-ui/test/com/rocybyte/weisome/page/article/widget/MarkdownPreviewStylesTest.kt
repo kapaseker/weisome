@@ -73,6 +73,18 @@ class MarkdownPreviewStylesTest {
     }
 
     @Test
+    /** Verifies Chocolate matches the stylesheet's full cell grid, centered cells, and stretched auto layout. */
+    fun `maps chocolate table layout`() {
+        val styles = previewStylesFor(MarkdownThemeId.CHOCOLATE)
+
+        assertEquals(1.dp, styles.tableCellDividerWidth)
+        assertEquals(true, styles.tableFillWidth)
+        assertEquals(true, styles.tableCellsVerticallyCentered)
+        assertEquals(false, styles.tableHeaderFollowsColumnAlignment)
+        assertEquals(14.sp, styles.tableFontSize)
+    }
+
+    @Test
     /** Verifies unmarked table headers follow their theme's HTML alignment defaults. */
     fun `uses theme defaults for unmarked table headers`() {
         assertEquals(TextAlign.Center, previewStylesFor(MarkdownThemeId.CHOCOLATE).tableHeaderTextAlign)

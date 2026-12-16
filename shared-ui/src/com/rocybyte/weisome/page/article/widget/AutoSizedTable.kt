@@ -103,9 +103,14 @@ internal fun AutoSizedTable(block: MarkdownBlock.Table, styles: MarkdownPreviewS
         }
     }
 
-    val widthModifier = if (styles.tableCentered) Modifier.fillMaxWidth() else Modifier
+    val widthModifier = if (styles.tableCentered || styles.tableFillWidth) Modifier.fillMaxWidth() else Modifier
     BoxWithConstraints(widthModifier.padding(top = styles.tableTopMargin, bottom = styles.tableBottomMargin)) {
-        val widths = fitTableColumns(widthRanges, constraints.maxWidth).map { with(density) { it.toDp() } }
+        val columnWidths = if (styles.tableFillWidth) {
+            fillTableColumns(widthRanges, constraints.maxWidth)
+        } else {
+            fitTableColumns(widthRanges, constraints.maxWidth)
+        }
+        val widths = columnWidths.map { with(density) { it.toDp() } }
         Column(
             modifier = widthModifier,
             horizontalAlignment = if (styles.tableCentered) Alignment.CenterHorizontally else Alignment.Start,
@@ -120,6 +125,29 @@ internal fun AutoSizedTable(block: MarkdownBlock.Table, styles: MarkdownPreviewS
                 )
             }
         }
+    }
+}
+
+/**
+ * Stretches columns to fill [available], mirroring a `width: 100%` auto table layout: content
+ * preferred widths anchor the split when they fit and extra space is shared by preferred width;
+ * narrower viewports fall back to [fitTableColumns].
+ */
+internal fun fillTableColumns(widths: List<IntRange>, available: Int): List<Int> {
+    val minimum = widths.sumOf { it.first }
+    val preferred = widths.sumOf { it.last }
+    if (available <= minimum) return widths.map { it.first }
+    if (available < preferred) return fitTableColumns(widths, available)
+
+    val extra = available - preferred
+    var cumulativePreferred = 0
+    var allocated = 0
+    return widths.map { width ->
+        cumulativePreferred += width.last
+        val nextAllocation = (extra.toLong() * cumulativePreferred / preferred).toInt()
+        val result = width.last + nextAllocation - allocated
+        allocated = nextAllocation
+        result
     }
 }
 
