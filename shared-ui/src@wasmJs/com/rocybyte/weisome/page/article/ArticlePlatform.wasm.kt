@@ -14,6 +14,24 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 /** Formats epoch milliseconds in the browser's time zone as yyyy-MM-dd HH:mm. */
 internal actual fun formatTimestamp(epochMillis: Long): String = formatBrowserTimestamp(epochMillis.toDouble())
 
+/** 将时间戳按浏览器本地时区转换为日历日期,供首页按自然日分组使用。 */
+internal actual fun localDateOf(epochMillis: Long): ArticleLocalDate {
+    val parts = browserLocalDateParts(epochMillis.toDouble()).toString().split(",")
+    return ArticleLocalDate(parts[0].toInt(), parts[1].toInt(), parts[2].toInt(), parts[3].toLong())
+}
+
+/** 返回本地年、月、日与 UTC epoch 天数,以逗号拼接便于 Kotlin 侧解析。 */
+private fun browserLocalDateParts(epochMillis: Double): JsString = js("""
+    {
+        const date = new Date(epochMillis);
+        const year = date.getFullYear();
+        const month = date.getMonth();
+        const day = date.getDate();
+        const epochDay = Math.floor(Date.UTC(year, month, day) / 86400000);
+        return [year, month + 1, day, epochDay].join(",");
+    }
+""")
+
 /** Fetches CORS-enabled or same-origin images through the browser. */
 internal actual suspend fun loadNetworkImage(url: String): ImageBitmap? =
     try {

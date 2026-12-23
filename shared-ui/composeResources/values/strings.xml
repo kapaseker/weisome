@@ -40,6 +40,10 @@
     <string name="article_delete_irreversible">此操作无法恢复。</string>
     <string name="article_created_at">创建于 %1$s</string>
     <string name="article_updated_at">修改于 %1$s</string>
+    <string name="article_group_recent">最近</string>
+    <string name="article_group_yesterday">昨天</string>
+    <string name="article_group_date_without_year">%1$d月%2$d日</string>
+    <string name="article_group_date_with_year">%1$d年%2$d月%3$d日</string>
     <string name="code_theme_selector">代码主题</string>
     <string name="code_theme_github_light">Git Light</string>
     <string name="code_theme_darcula">Darcula</string>

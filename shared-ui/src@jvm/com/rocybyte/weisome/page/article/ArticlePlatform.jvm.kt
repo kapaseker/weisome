@@ -16,6 +16,12 @@ internal actual fun formatTimestamp(epochMillis: Long): String =
         .withZone(ZoneId.systemDefault())
         .format(Instant.ofEpochMilli(epochMillis))
 
+/** 将时间戳按系统时区转换为日历日期,供首页按自然日分组使用。 */
+internal actual fun localDateOf(epochMillis: Long): ArticleLocalDate {
+    val date = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+    return ArticleLocalDate(date.year, date.monthValue, date.dayOfMonth, date.toEpochDay())
+}
+
 /** Fetches and decodes an image off the desktop UI thread. */
 internal actual suspend fun loadNetworkImage(url: String): ImageBitmap? = withContext(Dispatchers.IO) {
     runCatching {

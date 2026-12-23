@@ -1,4 +1,4 @@
-@file:OptIn(kotlin.time.ExperimentalTime::class)
+@file:OptIn(kotlin.time.ExperimentalTime::class, kotlin.js.ExperimentalWasmJsInterop::class)
 
 package com.rocybyte.weisome.preview
 
@@ -12,6 +12,7 @@ import com.rocybyte.weisome.repository.settings.DisplaySettingsRepo
 import com.rocybyte.weisome.settings.DisplaySettings
 import com.rocybyte.weisome.settings.WindowControlsPosition
 import com.rocybyte.weisome.storage.settings.WindowControlsPositionStore
+import kotlin.js.js
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,9 +33,22 @@ internal class PreviewArticleRepository(private val sampleImageUrl: String) : Ar
         when (sample) {
             ArticleSample.EMPTY -> Unit
             ArticleSample.NORMAL -> {
-                addArticle("写作清单", ChecklistMarkdown)
-                addArticle("欢迎使用 WeiSome", WelcomeMarkdown)
-                addArticle("Test Theme", themeTestMarkdown(sampleImageUrl))
+                val now = Clock.System.now().toEpochMilliseconds()
+                val todayStart = localDayMillis(now, dayOffset = 0, hour = 0, minute = 0)
+                // 原有 3 篇文章作为「最近」分组的当天数据。
+                addArticle("写作清单", ChecklistMarkdown, updatedAt = now)
+                addArticle("欢迎使用 WeiSome", WelcomeMarkdown, updatedAt = maxOf(now - 3_600_000L, todayStart))
+                addArticle("Test Theme", themeTestMarkdown(sampleImageUrl), updatedAt = maxOf(now - 7_200_000L, todayStart))
+                addDayGroup(now, dayOffset = -1, titles = listOf("公众号排版清单", "Markdown 语法速查", "主题配色笔记"))
+                addDayGroup(now, dayOffset = -5, titles = listOf("引用块的排版细节", "代码块高亮方案", "表格样式对比"))
+                addDayGroup(now, dayOffset = -45, titles = listOf("写作节奏与复盘", "长文拆分技巧", "标题层级设计"))
+                listOf("旧版编辑器测试", "年度选题草稿", "早期风格尝试").forEachIndexed { index, title ->
+                    addArticle(
+                        title,
+                        sampleMarkdown(title),
+                        updatedAt = localYearMonthDayMillis(now, yearOffset = -1, month = 6, day = 15, hour = 20 - index * 2, minute = 10 + index * 15),
+                    )
+                }
             }
             ArticleSample.FORMATTING -> addArticle("Markdown 排版样例", formattingMarkdown(sampleImageUrl))
         }
@@ -59,22 +73,93 @@ internal class PreviewArticleRepository(private val sampleImageUrl: String) : Ar
         articles.remove(id)
     }
 
-    /** Inserts a fresh article using a session-unique ID and the current time. */
-    private fun addArticle(title: String, markdown: String): Article {
-        val now = Clock.System.now().toEpochMilliseconds()
+    /** Inserts a fresh article using a session-unique ID and the current time unless a modification time is supplied. */
+    private fun addArticle(title: String, markdown: String, updatedAt: Long? = null): Article {
+        val timestamp = updatedAt ?: Clock.System.now().toEpochMilliseconds()
         val article = Article(
             id = "preview-${++nextId}",
             title = title,
             markdown = markdown,
-            createdAt = now,
-            updatedAt = now,
+            createdAt = timestamp,
+            updatedAt = timestamp,
             codeTheme = CodeThemeId.GITHUB_LIGHT,
             markdownTheme = MarkdownThemeId.GITHUB,
         )
         articles[article.id] = article
         return article
     }
+
+    /** 添加某一天分组内的 3 篇演示文章,修改时间分布在当天不同时刻。 */
+    private fun addDayGroup(baseMillis: Long, dayOffset: Int, titles: List<String>) {
+        titles.forEachIndexed { index, title ->
+            addArticle(
+                title,
+                sampleMarkdown(title),
+                updatedAt = localDayMillis(baseMillis, dayOffset, hour = 20 - index * 2, minute = 10 + index * 15),
+            )
+        }
+    }
 }
+
+/** 生成演示文章的最小正文内容。 */
+private fun sampleMarkdown(title: String): String = """
+    # $title
+
+    这是用于预览首页日期分组的演示文章。
+""".trimIndent()
+
+/** 返回以 [baseMillis] 所在本地日期偏移 [dayOffset] 天、指定时分的时间戳。 */
+private fun localDayMillis(baseMillis: Long, dayOffset: Int, hour: Int, minute: Int): Long =
+    browserLocalDayMillis(baseMillis.toDouble(), dayOffset, hour, minute).toLong()
+
+/** 在浏览器本地时区构造按天偏移后的时间戳。 */
+private fun browserLocalDayMillis(baseMillis: Double, dayOffset: Int, hour: Int, minute: Int): Double = js("""
+    {
+        const base = new Date(baseMillis);
+        return new Date(
+            base.getFullYear(),
+            base.getMonth(),
+            base.getDate() + dayOffset,
+            hour,
+            minute,
+            0,
+            0
+        ).getTime();
+    }
+""")
+
+/** 返回以 [baseMillis] 所在本地年份偏移 [yearOffset] 年、指定月日时分的时间戳。 */
+private fun localYearMonthDayMillis(
+    baseMillis: Long,
+    yearOffset: Int,
+    month: Int,
+    day: Int,
+    hour: Int,
+    minute: Int,
+): Long = browserLocalYearMonthDayMillis(baseMillis.toDouble(), yearOffset, month, day, hour, minute).toLong()
+
+/** 在浏览器本地时区构造按年偏移并指定月日时分的时间戳。 */
+private fun browserLocalYearMonthDayMillis(
+    baseMillis: Double,
+    yearOffset: Int,
+    month: Int,
+    day: Int,
+    hour: Int,
+    minute: Int,
+): Double = js("""
+    {
+        const base = new Date(baseMillis);
+        return new Date(
+            base.getFullYear() + yearOffset,
+            month - 1,
+            day,
+            hour,
+            minute,
+            0,
+            0
+        ).getTime();
+    }
+""")
 
 internal class PreviewArticleLayoutRepository : ArticleLayoutRepo {
     var mode = ArticleLayoutMode.SPLIT

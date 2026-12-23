@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.time.ExperimentalTime::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.rocybyte.weisome.page.article.screen
 
 import androidx.compose.foundation.LocalIndication
@@ -33,6 +35,10 @@ import com.rocybyte.weisome.generated.resources.article_create
 import com.rocybyte.weisome.generated.resources.article_created_at
 import com.rocybyte.weisome.generated.resources.article_delete
 import com.rocybyte.weisome.generated.resources.article_empty_hint
+import com.rocybyte.weisome.generated.resources.article_group_date_with_year
+import com.rocybyte.weisome.generated.resources.article_group_date_without_year
+import com.rocybyte.weisome.generated.resources.article_group_recent
+import com.rocybyte.weisome.generated.resources.article_group_yesterday
 import com.rocybyte.weisome.generated.resources.article_title_label
 import com.rocybyte.weisome.generated.resources.article_title_placeholder
 import com.rocybyte.weisome.generated.resources.article_updated_at
@@ -40,8 +46,11 @@ import com.rocybyte.weisome.generated.resources.ic_add
 import com.rocybyte.weisome.generated.resources.ic_delete
 import com.rocybyte.weisome.generated.resources.ic_settings
 import com.rocybyte.weisome.generated.resources.settings
+import com.rocybyte.weisome.page.article.ArticleDateGroupHeading
 import com.rocybyte.weisome.page.article.biz.ArticleHomeUiState
 import com.rocybyte.weisome.page.article.formatTimestamp
+import com.rocybyte.weisome.page.article.groupArticlesByDate
+import com.rocybyte.weisome.page.article.localDateOf
 import com.rocybyte.weisome.page.article.widget.ArticleDeleteDialog
 import com.rocybyte.weisome.page.article.widget.ArticleTitleDialog
 import com.rocybyte.weisome.ui.WeiSomeBorders
@@ -54,6 +63,7 @@ import com.rocybyte.weisome.widget.MediumIconButton
 import com.rocybyte.weisome.widget.WeiSomeCircularProgressIndicator
 import com.rocybyte.weisome.widget.WeiSomeText
 import com.rocybyte.weisome.widget.weiSomeControlSurface
+import kotlin.time.Clock
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -68,6 +78,9 @@ internal fun ArticleHomeScreen(
 ) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Article?>(null) }
+    val groups = remember(state.articles) {
+        groupArticlesByDate(state.articles, localDateOf(Clock.System.now().toEpochMilliseconds()))
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -113,20 +126,30 @@ internal fun ArticleHomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = WeiSomeSizes.controlHeight + WeiSomeSpacing.stackSmall),
                 ) {
-                    itemsIndexed(state.articles, key = { _, article -> article.id }) { index, article ->
-                        Column {
-                            ArticleCard(
-                                article = article,
-                                onOpenArticle = onOpenArticle,
-                                onDeleteRequest = { pendingDelete = article },
-                            )
-                            if (index < state.articles.lastIndex) {
-                                Box(
-                                    Modifier.fillMaxWidth()
-                                        .padding(vertical = WeiSomeSpacing.stackExtraSmall / 2)
-                                        .height(WeiSomeBorders.thin)
-                                        .background(WeiSomeColors.surfaceContainerHigh),
+                    groups.forEachIndexed { groupIndex, group ->
+                        stickyHeader(key = group.key) {
+                            ArticleGroupHeader(heading = group.heading)
+                        }
+                        itemsIndexed(group.articles, key = { _, article -> article.id }) { index, article ->
+                            Column {
+                                ArticleCard(
+                                    article = article,
+                                    onOpenArticle = onOpenArticle,
+                                    onDeleteRequest = { pendingDelete = article },
                                 )
+                                if (index < group.articles.lastIndex) {
+                                    Box(
+                                        Modifier.fillMaxWidth()
+                                            .padding(vertical = WeiSomeSpacing.stackExtraSmall / 2)
+                                            .height(WeiSomeBorders.thin)
+                                            .background(WeiSomeColors.surfaceContainerHigh),
+                                    )
+                                }
+                            }
+                        }
+                        if (groupIndex < groups.lastIndex) {
+                            item(key = "${group.key}-gap") {
+                                Spacer(Modifier.height(WeiSomeSpacing.stackMedium))
                             }
                         }
                     }
@@ -164,6 +187,36 @@ internal fun ArticleHomeScreen(
             },
             onDismiss = { pendingDelete = null },
         )
+    }
+}
+
+/** 渲染吸顶分组标题:使用页面背景遮住滚动内容,并在标题下方保留 1dp 分隔线。 */
+@Composable
+private fun ArticleGroupHeader(heading: ArticleDateGroupHeading) {
+    Column(modifier = Modifier.fillMaxWidth().background(WeiSomeColors.background)) {
+        WeiSomeText(
+            text = articleGroupTitle(heading),
+            style = WeiSomeTypography.labelSmall,
+            color = WeiSomeColors.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = WeiSomeSpacing.stackExtraSmall),
+        )
+        Box(
+            Modifier.fillMaxWidth()
+                .height(WeiSomeBorders.thin)
+                .background(WeiSomeColors.surfaceContainerHigh),
+        )
+    }
+}
+
+/** 将分组标题语义解析为本地化文案:今年日期不显示年份,非今年显示年份。 */
+@Composable
+private fun articleGroupTitle(heading: ArticleDateGroupHeading): String = when (heading) {
+    ArticleDateGroupHeading.Recent -> stringResource(Res.string.article_group_recent)
+    ArticleDateGroupHeading.Yesterday -> stringResource(Res.string.article_group_yesterday)
+    is ArticleDateGroupHeading.Date -> if (heading.includeYear) {
+        stringResource(Res.string.article_group_date_with_year, heading.year, heading.month, heading.day)
+    } else {
+        stringResource(Res.string.article_group_date_without_year, heading.month, heading.day)
     }
 }
 
